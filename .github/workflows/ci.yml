@@ -1,0 +1,42 @@
+# Integrazione continua a ogni pull request: stile, tipi, test e scenari end-to-end su Docker Compose.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  controlli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build:regole
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+  end-to-end:
+    runs-on: ubuntu-latest
+    needs: controlli
+    env:
+      # Valori usati solo dentro la macchina temporanea della CI.
+      POSTGRES_PASSWORD: soloperlaci
+      JWT_SECRET: segreto-usato-solo-dalla-ci-0123456789
+      PASSWORD_DEMO: password-solo-ci
+      DATI_DEMO: 'true'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: docker compose up -d --build --wait
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - if: failure()
+        run: docker compose logs
