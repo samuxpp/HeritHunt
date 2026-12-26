@@ -12,6 +12,8 @@ export default defineConfig({
     locale: 'it-IT',
     // PW_CHANNEL=chrome usa il Chrome già installato invece di quello di Playwright.
     channel: process.env.PW_CHANNEL,
+    // Senza scheda grafica, come nella CI, la mappa 3D si disegna via software.
+    launchOptions: { args: ['--enable-unsafe-swiftshader'] },
     screenshot: 'only-on-failure',
   },
 });
