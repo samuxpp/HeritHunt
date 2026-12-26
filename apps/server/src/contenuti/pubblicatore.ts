@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { PacchettoItinerario, VoceIndice } from '@herithunt/regole';
 
 /** Porta in uscita verso la distribuzione statica (volume servito da Caddy, che simula la CDN). */
 export interface IPubblicatorePacchetti {
   pubblica(pacchetto: PacchettoItinerario, indice: VoceIndice[]): Promise<void>;
+  /** Toglie dalla distribuzione tutti i pacchetti; le immagini restano. */
+  svuota(): Promise<void>;
   /** Salva un'immagine e ne restituisce l'URL pubblico. */
   salvaImmagine(contenuto: Buffer, estensione: string): Promise<string>;
 }
@@ -18,6 +20,10 @@ export class PubblicatoreFileStatici implements IPubblicatorePacchetti {
   async pubblica(pacchetto: PacchettoItinerario, indice: VoceIndice[]) {
     await this.scrivi('itinerari', `${pacchetto.id}.json`, JSON.stringify(pacchetto));
     await this.scrivi('itinerari', 'indice.json', JSON.stringify(indice));
+  }
+
+  async svuota() {
+    await rm(join(this.cartella, 'itinerari'), { recursive: true, force: true });
   }
 
   async salvaImmagine(contenuto: Buffer, estensione: string) {
