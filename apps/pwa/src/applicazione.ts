@@ -1,4 +1,4 @@
-import type { PacchettoItinerario, SessioneGiocatore } from '@herithunt/regole';
+import type { PacchettoItinerario, PuntoDiInteresse, SessioneGiocatore } from '@herithunt/regole';
 import { BusEventi, type EventoBus } from './logica/bus-eventi';
 import { CodaEventi } from './logica/coda-eventi';
 import { LogicaDiGioco } from './logica/logica-di-gioco';
@@ -28,6 +28,7 @@ export class Applicazione {
   private readonly motore: MotoreGeofencing;
   private readonly sync: GestoreSync;
   private idItinerario = '';
+  private simulazione?: StrategiaSimulazione;
 
   constructor() {
     const itinerarioCorrente = () => this.idItinerario;
@@ -80,8 +81,44 @@ export class Applicazione {
     location.assign('/');
   }
 
-  usaSimulazione(): void {
-    this.posizione.usaSimulazione(new StrategiaSimulazione('/tracce/roma-centro.json'));
+  /** Prima toglie il nickname dal server, poi cancella ciò che è sul telefono. Serve la rete. */
+  async cancellaDatiPersonali(): Promise<void> {
+    const sessione = await this.repository.getSessione();
+    if (sessione) await apiSquadre.cancellaDatiPersonali(sessione.token);
+    await this.esciDallaSquadra();
+  }
+
+  /** Riparte sempre dalla prima lettura del percorso. */
+  avviaGiro(): void {
+    this.simulazione = new StrategiaSimulazione('/tracce/bari.json');
+    this.posizione.usaSimulazione(this.simulazione);
+    this.interfaccia.imposta({ giro: 'attivo', posizione: undefined, errorePosizione: undefined, obiettivo: undefined, arrivo: undefined });
+  }
+
+  /** Porta il giro simulato alla tappa indicata, senza aspettare la camminata. */
+  async saltaAllaTappa({ id, geofence }: PuntoDiInteresse): Promise<void> {
+    await this.simulazione?.vaiVicino(geofence);
+    this.interfaccia.imposta({ giro: 'attivo', obiettivo: id, arrivo: undefined });
+  }
+
+  /** Si torna alla posizione vera. */
+  fermaGiro(): void {
+    this.simulazione = undefined;
+    this.posizione.usaGps();
+    this.interfaccia.imposta({ giro: 'spento', posizione: undefined, errorePosizione: undefined, arrivo: undefined });
+  }
+
+  /** Riapre l'ultimo itinerario usato: è già sul telefono, quindi basta anche senza rete. */
+  async riprendiItinerario(): Promise<boolean> {
+    const ultimo = localStorage.getItem(CHIAVE_ITINERARIO);
+    return Boolean(ultimo) && this.apriItinerario(ultimo!);
+  }
+
+  /** Torna all'elenco degli itinerari; squadra e progressi restano salvati. */
+  cambiaItinerario(): void {
+    this.fermaGiro();
+    this.idItinerario = '';
+    this.interfaccia.imposta({ pacchetto: undefined, obiettivo: undefined });
   }
 
   /** Lato query del CQRS; senza rete resta visibile l'ultima classifica ricevuta. */

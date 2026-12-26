@@ -2,13 +2,21 @@ import type { PuntoDiInteresse } from '@herithunt/regole';
 import { createMachine, transition } from 'xstate';
 import type { StatoMissione } from '../persistenza/repository-dati';
 
-type EventoMissione = { type: 'INGRESSO_GEOFENCE' } | { type: 'AVVIO_QUIZ' } | { type: 'RISPOSTA_INVIATA' } | { type: 'SYNC_CONFERMATA' };
+type EventoMissione = { type: 'INGRESSO_GEOFENCE' } | { type: 'AVVIO_QUIZ' } | { type: 'RISPOSTA_INVIATA'; ultima: boolean } | { type: 'SYNC_CONFERMATA' };
 
 // Pattern State: ogni oggetto dichiara quali eventi accetta e verso quale stato conduce.
 // Ciò che non è dichiarato non è una transizione possibile.
 const statoBloccata = { on: { INGRESSO_GEOFENCE: 'disponibile' } } as const;
 const statoDisponibile = { on: { AVVIO_QUIZ: 'inCorso' } } as const;
-const statoInCorso = { on: { RISPOSTA_INVIATA: 'completata' } } as const;
+// Una risposta conclude la missione solo se era l'ultima domanda: altrimenti si resta «in corso».
+const statoInCorso = {
+  on: {
+    RISPOSTA_INVIATA: [
+      { guard: ({ event }: { event: EventoMissione }) => 'ultima' in event && event.ultima, target: 'completata' },
+      { target: 'inCorso' },
+    ],
+  },
+} as const;
 const statoCompletata = { on: { SYNC_CONFERMATA: 'sincronizzata' } } as const;
 const statoSincronizzata = {} as const;
 
@@ -38,13 +46,18 @@ export class Missione {
   }
 
   get puoRispondere(): boolean {
-    return this.statoCorrente.can({ type: 'RISPOSTA_INVIATA' });
+    return this.statoCorrente.can({ type: 'RISPOSTA_INVIATA', ultima: false });
+  }
+
+  /** Stato che si avrà dopo la risposta: si salva insieme all'evento, prima di aggiornare quello in memoria. */
+  statoDopoRisposta(ultima: boolean): StatoMissione {
+    return transition(macchinaMissione, this.statoCorrente, { type: 'RISPOSTA_INVIATA', ultima })[0].value as StatoMissione;
   }
 
   // Ogni metodo restituisce false se lo stato corrente non ammette l'operazione.
   entraInGeofence = () => this.gestisci({ type: 'INGRESSO_GEOFENCE' });
   avviaQuiz = () => this.gestisci({ type: 'AVVIO_QUIZ' });
-  inviaRisposta = () => this.gestisci({ type: 'RISPOSTA_INVIATA' });
+  inviaRisposta = (ultima = true) => this.gestisci({ type: 'RISPOSTA_INVIATA', ultima });
   confermaSync = () => this.gestisci({ type: 'SYNC_CONFERMATA' });
 
   private gestisci(evento: EventoMissione): boolean {

@@ -18,14 +18,14 @@ precacheAndRoute(self.__WB_MANIFEST);
 registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), { denylist: [/^\/(api|contenuti|backoffice)/] }));
 registerRoute(
   ({ url }) => url.pathname.startsWith('/tile/'),
-  new CacheFirst({ cacheName: 'mappa', plugins: [new ExpirationPlugin({ maxEntries: 1500, purgeOnQuotaError: true })] }),
+  new CacheFirst({ cacheName: 'mappa-bari', plugins: [new ExpirationPlugin({ maxEntries: 1500, purgeOnQuotaError: true })] }),
 );
 
 // B. Stale-While-Revalidate: storie, quiz e immagini.
 // Le richieste con ?v= servono a ottenere una versione precisa e vanno direttamente in rete.
 registerRoute(
   ({ url }) => url.pathname.startsWith('/contenuti/') && !url.searchParams.has('v'),
-  new StaleWhileRevalidate({ cacheName: 'contenuti' }),
+  new StaleWhileRevalidate({ cacheName: 'contenuti-2' }),
 );
 
 // Background Sync: completa l'invio anche ad app chiusa, dove il browser lo permette (non su iOS).

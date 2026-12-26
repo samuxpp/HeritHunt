@@ -1,4 +1,4 @@
-import { type EventoDiGioco, RegoleDiGioco } from '@herithunt/regole';
+import { chiaveDomanda, type EventoDiGioco, RegoleDiGioco } from '@herithunt/regole';
 import type { DatiMissione, IRepositoryDati, Risposta } from '../persistenza/repository-dati';
 import type { EventoBus, IObservable, IObserver } from './bus-eventi';
 import { Missione } from './missione';
@@ -35,10 +35,11 @@ export class LogicaDiGioco implements IObserver {
       // Qui cambia solo lo stato in memoria: lo salva CodaEventi, insieme all'evento di arrivo.
       if (this.missioni.get(evento.idPoi)?.missione.entraInGeofence()) this.bus.publish({ tipo: 'MISSIONI_AGGIORNATE' });
     } else if (evento.tipo === 'ESITO_SYNC') {
-      for (const voce of this.risposteDi(evento.rifiutati)) voce.outbox = 'rifiutato';
-      for (const voce of this.risposteDi(evento.confermati)) {
-        voce.outbox = undefined;
-        await this.confermaSync(voce.missione);
+      for (const { poi, outbox } of await this.repository.missioniDellItinerario(this.idItinerario)) {
+        const voce = this.missioni.get(poi.id);
+        if (!voce) continue;
+        voce.outbox = outbox;
+        if (!outbox) await this.confermaSync(voce.missione);
       }
       this.bus.publish({ tipo: 'MISSIONI_AGGIORNATE' });
     }
@@ -53,22 +54,24 @@ export class LogicaDiGioco implements IObserver {
   }
 
   /** Fase A della figura 1.1: evento con UUID, transazione atomica, poi aggiornamento dell'interfaccia. */
-  async registraRisposta(idPoi: string, idOpzione: string): Promise<boolean> {
+  async registraRisposta(idPoi: string, idDomanda: string, idOpzione: string): Promise<boolean> {
     const voce = this.missioni.get(idPoi);
     const sessione = await this.repository.getSessione();
-    if (!voce?.missione.puoRispondere || !sessione || this.risposteInCorso.has(idPoi)) return false;
+    const domandaAperta = voce?.poi.domande.some((d) => d.id === idDomanda) && !voce.risposte.some((r) => r.idDomanda === idDomanda);
+    if (!voce?.missione.puoRispondere || !domandaAperta || !sessione || this.risposteInCorso.has(idPoi)) return false;
 
     this.risposteInCorso.add(idPoi);
     try {
       const evento: EventoDiGioco = {
         id: crypto.randomUUID(), tipo: 'RISPOSTA_DATA', idGiocatore: sessione.idGiocatore, idSquadra: sessione.idSquadra,
-        idItinerario: this.idItinerario, idPoi, idOpzione, orario: new Date().toISOString(),
+        idItinerario: this.idItinerario, idPoi, idDomanda, idOpzione, orario: new Date().toISOString(),
       };
       const corretta = new RegoleDiGioco([voce.poi]).verificaRisposta(evento);
-      const risposta: Risposta = { idItinerario: this.idItinerario, idPoi, idOpzione, corretta };
-      await this.repository.salvaRisposta(risposta, evento);
-      voce.missione.inviaRisposta();
-      voce.risposta = risposta;
+      const risposta: Risposta = { idItinerario: this.idItinerario, idPoi, idDomanda, idOpzione, corretta };
+      const ultima = voce.risposte.length + 1 >= voce.poi.domande.length;
+      await this.repository.salvaRisposta(risposta, evento, voce.missione.statoDopoRisposta(ultima));
+      voce.missione.inviaRisposta(ultima);
+      voce.risposte = [...voce.risposte, risposta];
       voce.outbox = 'in_attesa';
     } finally {
       this.risposteInCorso.delete(idPoi);
@@ -84,17 +87,13 @@ export class LogicaDiGioco implements IObserver {
     const squadra = (await this.repository.getClassifica(this.idItinerario)).find((v) => v.idSquadra === sessione?.idSquadra);
     const regole = new RegoleDiGioco(await this.repository.getPuntiDiInteresse(this.idItinerario));
     const eventi = (await this.repository.getEventiOutbox()).filter((e) => e.idItinerario === this.idItinerario);
-    const nuovi = eventi.filter((e) => !squadra?.poiRisolti.includes(e.idPoi));
+    const giaContato = (e: EventoDiGioco) => (e.tipo === 'POI_RAGGIUNTO'
+      ? squadra?.poiRaggiunti.includes(e.idPoi)
+      : squadra?.domandeRisolte.includes(chiaveDomanda(e.idPoi, e.idDomanda)));
     return {
-      punti: nuovi.reduce((somma, e) => somma + regole.calcolaPunteggio(e), squadra?.punti ?? 0),
+      punti: eventi.filter((e) => !giaContato(e)).reduce((somma, e) => somma + regole.calcolaPunteggio(e), squadra?.punti ?? 0),
       inAttesa: eventi.length,
     };
-  }
-
-  private risposteDi(eventi: EventoDiGioco[]): MissioneInGioco[] {
-    return eventi
-      .filter((e) => e.tipo === 'RISPOSTA_DATA' && e.idItinerario === this.idItinerario)
-      .flatMap((e) => this.missioni.get(e.idPoi) ?? []);
   }
 
   private async confermaSync(missione: Missione): Promise<void> {
