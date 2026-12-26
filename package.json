@@ -1,0 +1,30 @@
+{
+  "name": "herithunt",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "HeritHunt: caccia al patrimonio. PWA offline-first a squadre",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "build:regole": "npm run build -w @herithunt/regole",
+    "build": "npm run build:regole && npm run build -w @herithunt/server && npm run build -w @herithunt/pwa && npm run build -w @herithunt/backoffice",
+    "dev:server": "npm run dev -w @herithunt/server",
+    "dev:pwa": "npm run dev -w @herithunt/pwa",
+    "dev:backoffice": "npm run dev -w @herithunt/backoffice",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:e2e": "playwright test --trace off",
+    "carico": "node scripts/carico.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}
