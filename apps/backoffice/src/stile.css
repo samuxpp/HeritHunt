@@ -1,14 +1,14 @@
 :root { font: 1rem/1.5 system-ui, sans-serif; color: #17222d; background: #f4f6f8; }
 * { box-sizing: border-box; }
 body { margin: 0; }
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem 1.5rem; background: #1c3f60; color: #fff; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem 1.5rem; background: #17404c; color: #fff; }
 main { max-width: 60rem; margin: 0 auto; padding: 1.5rem; background: #fff; min-height: 100vh; }
 .stretto { max-width: 28rem; }
 h1 { font-size: 1.5rem; margin: 0 0 1rem; }
 h2 { font-size: 1.15rem; margin: 2rem 0 .75rem; }
-button { font: inherit; min-height: 40px; padding: .35rem .9rem; margin: .25rem .5rem .25rem 0; border: 1px solid #1c3f60; border-radius: 6px; background: #fff; color: #1c3f60; cursor: pointer; }
-button.primario { background: #1c3f60; color: #fff; font-weight: 600; }
-:focus-visible { outline: 3px solid #2f7fd1; outline-offset: 2px; }
+button { font: inherit; min-height: 40px; padding: .35rem .9rem; margin: .25rem .5rem .25rem 0; border: 1px solid #17404c; border-radius: 6px; background: #fff; color: #17404c; cursor: pointer; }
+button.primario { background: #17404c; color: #fff; font-weight: 600; }
+:focus-visible { outline: 3px solid #b5322a; outline-offset: 2px; }
 label { display: block; margin: .75rem 0; }
 input:not([type='radio'], [type='checkbox'], [type='file']), textarea, select { display: block; width: 100%; min-height: 40px; margin-top: .25rem; padding: .4rem .6rem; font: inherit; border: 1px solid #7b8894; border-radius: 6px; background: #fff; }
 input[type='file'] { display: block; margin-top: .25rem; }
@@ -17,6 +17,8 @@ input[type='file'] { display: block; margin-top: .25rem; }
 .riga .largo { flex-grow: 5; }
 fieldset { border: 0; padding: 0; margin: 1rem 0; }
 legend { padding: 0; }
+.domanda { margin: 1rem 0; padding: .5rem 1rem 1rem; border: 1px solid #b9c4cd; border-radius: 6px; }
+.domanda legend { padding: 0 .4rem; font-weight: 600; }
 .opzione { display: flex; align-items: center; gap: .75rem; margin: .4rem 0; }
 .opzione input[type='radio'], .casella input { width: 1.2rem; height: 1.2rem; }
 .opzione input:last-child { margin: 0; }
@@ -25,3 +27,14 @@ th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #d5dce3; }
 .errore { color: #a32a2a; }
 .successo { color: #1b6e44; }
 .nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+a { overflow-wrap: anywhere; }
+
+/* Su schermi stretti ogni riga delle tabelle diventa una scheda. */
+@media (max-width: 40rem) {
+  main { padding: 1rem; }
+  thead { display: none; }
+  table, tbody, tr, td { display: block; }
+  tr { padding: .6rem 0; border-bottom: 1px solid #d5dce3; }
+  td { display: inline-block; padding: .1rem .75rem .1rem 0; border: 0; }
+  td:last-child { display: block; }
+}
