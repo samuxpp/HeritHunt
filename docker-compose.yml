@@ -1,0 +1,61 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: herithunt
+      POSTGRES_DB: herithunt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copia .env.example in .env}
+    volumes:
+      - dati-db:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432" # serve solo per avviare il server fuori da Docker
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U herithunt -d herithunt"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  server:
+    build:
+      context: .
+      dockerfile: infrastruttura/Dockerfile.server
+    environment:
+      DATABASE_URL: postgres://herithunt:${POSTGRES_PASSWORD}@db:5432/herithunt
+      JWT_SECRET: ${JWT_SECRET:?copia .env.example in .env}
+      PASSWORD_DEMO: ${PASSWORD_DEMO:-}
+      DATI_DEMO: ${DATI_DEMO:-false}
+      CARTELLA_CONTENUTI: /contenuti
+    volumes:
+      - contenuti:/contenuti
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/salute"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Reverse proxy e file statici: in locale svolge anche il ruolo della CDN.
+  web:
+    build:
+      context: .
+      dockerfile: infrastruttura/Dockerfile.web
+      args:
+        VITE_SIMULAZIONE: ${VITE_SIMULAZIONE:-true}
+    environment:
+      INDIRIZZO_LAN: ${INDIRIZZO_LAN:-127.0.0.1}
+    volumes:
+      - contenuti:/srv/contenuti:ro
+      - certificati:/data
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+    depends_on:
+      server:
+        condition: service_healthy
+
+volumes:
+  dati-db:
+  contenuti:
+  certificati:
