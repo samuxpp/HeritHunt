@@ -20,16 +20,16 @@ export default defineConfig({
       filename: 'sw.ts',
       injectRegister: false,
       // Le tile non fanno parte del codice: si scaricano insieme all'itinerario.
-      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,json}'], globIgnores: ['tile/**'] },
+      injectManifest: { globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,webmanifest,json}'], globIgnores: ['tile/**'], maximumFileSizeToCacheInBytes: 4_000_000 },
       manifest: {
         name: 'HeritHunt: caccia al patrimonio',
         short_name: 'HeritHunt',
-        description: 'Caccia al tesoro a squadre tra i luoghi del patrimonio culturale',
+        description: 'Caccia al tesoro a squadre tra i monumenti di Bari',
         lang: 'it',
         start_url: '/',
         display: 'standalone',
-        theme_color: '#1c3f60',
-        background_color: '#f4f6f8',
+        theme_color: '#0c252e',
+        background_color: '#0c252e',
         icons: [
           { src: '/icona-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icona-512.png', sizes: '512x512', type: 'image/png' },

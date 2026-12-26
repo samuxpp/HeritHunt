@@ -4,8 +4,13 @@
   "private": true,
   "type": "module",
   "description": "HeritHunt: caccia al patrimonio. PWA offline-first a squadre",
-  "workspaces": ["packages/*", "apps/*"],
-  "engines": { "node": ">=22.12" },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "build:regole": "npm run build -w @herithunt/regole",
     "build": "npm run build:regole && npm run build -w @herithunt/server && npm run build -w @herithunt/pwa && npm run build -w @herithunt/backoffice",
@@ -23,8 +28,10 @@
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.0.0",
     "eslint": "^10.17.0",
+    "geojson-vt": "^5.0.4",
     "typescript": "~6.0.0",
     "typescript-eslint": "^8.77.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "vt-pbf": "^3.1.3"
   }
 }
