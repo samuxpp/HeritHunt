@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+.git
+.env
+.dati
+apps/pwa/public/tile
+test-results
+playwright-report

@@ -1,0 +1,21 @@
+# Costruisce PWA e back-office e li serve con Caddy (reverse proxy e file statici).
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json tsconfig.base.json ./
+COPY packages/regole/package.json packages/regole/
+COPY apps/pwa/package.json apps/pwa/
+COPY apps/backoffice/package.json apps/backoffice/
+RUN npm ci --workspace @herithunt/pwa --workspace @herithunt/backoffice --workspace @herithunt/regole --include-workspace-root
+COPY packages/regole packages/regole
+COPY apps/pwa apps/pwa
+COPY apps/backoffice apps/backoffice
+COPY contenuti contenuti
+COPY scripts scripts
+ARG VITE_SIMULAZIONE=true
+ENV VITE_SIMULAZIONE=$VITE_SIMULAZIONE
+RUN npm run build:regole && npm run build -w @herithunt/pwa && npm run build -w @herithunt/backoffice
+
+FROM caddy:2-alpine
+COPY infrastruttura/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /app/apps/pwa/dist /srv/pwa
+COPY --from=build /app/apps/backoffice/dist /srv/backoffice

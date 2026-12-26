@@ -1,0 +1,21 @@
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json tsconfig.base.json ./
+COPY packages/regole/package.json packages/regole/
+COPY apps/server/package.json apps/server/
+RUN npm ci --workspace @herithunt/server --workspace @herithunt/regole --include-workspace-root
+COPY packages/regole packages/regole
+COPY apps/server apps/server
+RUN npm run build:regole && npm run build -w @herithunt/server && npm prune --omit=dev
+
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=build /app/node_modules node_modules
+COPY --from=build /app/package.json ./
+COPY --from=build /app/packages/regole packages/regole
+COPY --from=build /app/apps/server apps/server
+RUN mkdir -p /contenuti && chown node:node /contenuti
+USER node
+EXPOSE 3000
+CMD ["node", "apps/server/dist/main.js"]
