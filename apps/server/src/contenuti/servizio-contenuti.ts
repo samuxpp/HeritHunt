@@ -9,11 +9,11 @@ import { type IPubblicatorePacchetti, PUBBLICATORE } from './pubblicatore.js';
 export const CONTENUTI_PUBBLICATI = 'contenuti.pubblicati';
 
 /** Area coperta dalle tile generate da scripts/genera-tile.mjs. */
-export const MAPPA_ROMA_CENTRO: MappaItinerario = {
-  urlTile: '/tile/roma-centro/{z}/{x}/{y}.svg',
-  zoomMin: 15,
-  zoomMax: 18,
-  limiti: { sud: 41.896, ovest: 12.4705, nord: 41.9025, est: 12.485 },
+export const MAPPA_BARI: MappaItinerario = {
+  urlTile: '/tile/bari/{z}/{x}/{y}.pbf',
+  zoomMin: 14,
+  zoomMax: 16,
+  limiti: { sud: 41.106, ovest: 16.838, nord: 41.141, est: 16.902 },
 };
 
 const creaSlug = (testo: string) =>
@@ -42,7 +42,7 @@ export class ServizioContenuti {
 
   async creaItinerario(titolo: string, descrizione: string) {
     const id = creaSlug(titolo);
-    const creato = await this.archivio.creaItinerario({ id, titolo, descrizione, mappa: MAPPA_ROMA_CENTRO, versione: 0 });
+    const creato = await this.archivio.creaItinerario({ id, titolo, descrizione, mappa: MAPPA_BARI, versione: 0 });
     if (!creato) throw new ConflictException('Esiste già un itinerario con questo titolo');
     return { id };
   }
@@ -76,8 +76,9 @@ export class ServizioContenuti {
     return { versione: pacchetto.versione };
   }
 
-  /** All'avvio riscrive i file statici dal database, nel caso il volume sia vuoto. */
+  /** All'avvio riscrive i file statici dal database: il volume può essere vuoto o contenere itinerari ritirati. */
   async ripristinaFileStatici(): Promise<void> {
+    await this.pubblicatore.svuota();
     const indice = await this.archivio.indicePubblicati();
     for (const { id } of indice) {
       const pacchetto = await this.archivio.ultimoPacchetto(id);

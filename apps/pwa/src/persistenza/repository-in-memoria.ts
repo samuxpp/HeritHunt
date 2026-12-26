@@ -20,13 +20,14 @@ export class RepositoryInMemoria implements IRepositoryDati {
   async missioniDellItinerario(idItinerario: string) {
     return componiMissioni(await this.getPuntiDiInteresse(idItinerario), (idPoi) => ({
       stato: this.storeDati.get(`gioco:missione:${idItinerario}:${idPoi}`) as StatoMissione | undefined,
-      risposta: this.storeDati.get(`gioco:risposta:${idItinerario}:${idPoi}`) as Risposta | undefined,
+      risposte: [...this.storeDati]
+        .filter(([chiave]) => chiave.startsWith(`gioco:risposta:${idItinerario}:${idPoi}:`)).map(([, valore]) => valore as Risposta),
     }), this.storeOutbox.filter((v) => v.evento.idItinerario === idItinerario));
   }
 
-  async salvaRisposta(risposta: Risposta, evento: EventoDiGioco) {
-    this.storeDati.set(`gioco:risposta:${risposta.idItinerario}:${risposta.idPoi}`, risposta);
-    await this.salvaStatoMissione(risposta.idItinerario, risposta.idPoi, 'completata');
+  async salvaRisposta(risposta: Risposta, evento: EventoDiGioco, stato: StatoMissione) {
+    this.storeDati.set(`gioco:risposta:${risposta.idItinerario}:${risposta.idPoi}:${risposta.idDomanda}`, risposta);
+    await this.salvaStatoMissione(risposta.idItinerario, risposta.idPoi, stato);
     this.storeOutbox.push({ evento, stato: 'in_attesa' });
   }
   async salvaArrivo(evento: EventoDiGioco) {
@@ -64,6 +65,12 @@ export class RepositoryInMemoria implements IRepositoryDati {
   }
   async salvaClassifica(idItinerario: string, classifica: VoceClassifica[]) {
     this.storeDati.set(`gioco:classifica:${idItinerario}`, classifica);
+  }
+  async getPremiVisti(idItinerario: string) {
+    return (this.storeDati.get(`gioco:premi-visti:${idItinerario}`) as string[] | undefined) ?? [];
+  }
+  async salvaPremiVisti(idItinerario: string, premi: string[]) {
+    this.storeDati.set(`gioco:premi-visti:${idItinerario}`, premi);
   }
   async esciDallaSquadra() {
     for (const chiave of [...this.storeDati.keys()]) if (chiave.startsWith('gioco:')) this.storeDati.delete(chiave);

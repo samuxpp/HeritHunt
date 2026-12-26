@@ -10,7 +10,7 @@ import { pacchetto, Registratore } from './supporto';
 const letture = (...valori: [metri: number, accuratezza: number][]): IStrategiaLetturaGPS => ({
   leggiPosizione: async () => {
     const [metri, accuratezza] = valori.shift()!;
-    return { lat: 41.9 + metri / 111_195, lng: 12.47, accuratezza, confermeRichieste: 3 };
+    return { lat: 41.12 + metri / 111_195, lng: 16.87, accuratezza, confermeRichieste: 3 };
   },
 });
 
@@ -42,14 +42,24 @@ describe('MotoreGeofencing', () => {
 
   it('con 30 m di incertezza e due PoI a 40 m non sblocca quello sbagliato (S3)', async () => {
     const vicini = [pacchetto.puntiDiInteresse[0], structuredClone(pacchetto.puntiDiInteresse[1])];
-    vicini[1].geofence.lat = 41.9 + 40 / 111_195;
+    vicini[1].geofence.lat = 41.12 + 40 / 111_195;
     expect(await raggiunti(letture([5, 30], [24, 30], [4, 30], [6, 30], [3, 30]), 5, vicini)).toEqual(['p1']);
   });
 
   it('StrategiaSimulazione: il percorso demo raggiunge tutte le tappe nell’ordine previsto', async () => {
-    const traccia = JSON.parse(await readFile(new URL('../public/tracce/roma-centro.json', import.meta.url), 'utf8'));
+    const traccia = JSON.parse(await readFile(new URL('../public/tracce/bari.json', import.meta.url), 'utf8'));
     vi.stubGlobal('fetch', async () => ({ json: async () => traccia }));
-    const strategia = new StrategiaSimulazione('/tracce/roma-centro.json', 0);
+    const strategia = new StrategiaSimulazione('/tracce/bari.json', 0);
     expect(await raggiunti(strategia, traccia.letture.length, PUNTI_DEMO)).toEqual(PUNTI_DEMO.map((p) => p.id));
+  });
+
+  it('StrategiaSimulazione: il salto porta dentro la tappa scelta, che si sblocca', async () => {
+    const traccia = JSON.parse(await readFile(new URL('../public/tracce/bari.json', import.meta.url), 'utf8'));
+    vi.stubGlobal('fetch', async () => ({ json: async () => traccia }));
+    for (const punto of PUNTI_DEMO) {
+      const strategia = new StrategiaSimulazione('/tracce/bari.json', 0);
+      await strategia.vaiVicino(punto.geofence);
+      expect(await raggiunti(strategia, 3, PUNTI_DEMO)).toEqual([punto.id]);
+    }
   });
 });

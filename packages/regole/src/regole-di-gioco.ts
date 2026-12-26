@@ -1,14 +1,10 @@
-import type { EventoDiGioco, EventoRispostaData, IdBadge, PuntoDiInteresse, RisultatoSquadra } from './tipi.js';
+import type { Domanda, EventoDiGioco, EventoRispostaData, IdBadge, PuntoDiInteresse, RisultatoSquadra } from './tipi.js';
 
 export const PUNTI_ARRIVO = 10;
 export const RAGGIO_MINIMO_METRI = 20;
 
-export const NOMI_BADGE: Record<IdBadge, string> = {
-  'prima-tappa': 'Prima tappa',
-  'gioco-di-squadra': 'Gioco di squadra',
-  'itinerario-completo': 'Itinerario completo',
-  'senza-errori': 'Senza errori',
-};
+/** Identifica una domanda in tutto l'itinerario: il suo id da solo è unico soltanto nel PoI. */
+export const chiaveDomanda = (idPoi: string, idDomanda: string) => `${idPoi}/${idDomanda}`;
 
 /** Ordine deterministico: orario dell'evento e, a parità, UUID. L'ordine di arrivo non conta. */
 function perOrario(a: EventoDiGioco, b: EventoDiGioco): number {
@@ -27,65 +23,78 @@ export class RegoleDiGioco {
   }
 
   verificaRisposta(evento: EventoRispostaData): boolean {
-    return this.poi.get(evento.idPoi)?.quiz.idOpzioneCorretta === evento.idOpzione;
+    return this.trovaDomanda(evento)?.idOpzioneCorretta === evento.idOpzione;
   }
 
   /** Punti di un singolo evento, senza considerare ciò che la squadra ha già ottenuto. */
   calcolaPunteggio(evento: EventoDiGioco): number {
-    const poi = this.poi.get(evento.idPoi);
-    if (!poi) return 0;
-    if (evento.tipo === 'POI_RAGGIUNTO') return PUNTI_ARRIVO;
-    return this.verificaRisposta(evento) ? poi.quiz.punti : 0;
+    if (evento.tipo === 'POI_RAGGIUNTO') return this.poi.has(evento.idPoi) ? PUNTI_ARRIVO : 0;
+    return this.verificaRisposta(evento) ? this.trovaDomanda(evento)!.punti : 0;
   }
 
   /**
    * Ricostruisce il risultato della squadra dallo storico (Event Sourcing).
-   * Per ogni PoI contano una volta sola il primo arrivo e la prima risposta corretta.
+   * Contano una volta sola il primo arrivo in ogni PoI e la prima risposta corretta a ogni domanda.
    */
   calcolaRisultatoSquadra(storico: EventoDiGioco[]): RisultatoSquadra {
     const arriviGiocatore = new Set<string>();
-    const giaRisposto = new Set<string>();
-    const arrivi = new Set<string>();
-    const risposti = new Set<string>();
-    const risolti = new Set<string>();
+    const risposteGiocatore = new Set<string>();
+    const raggiunti = new Set<string>();
+    const risposte = new Set<string>();
+    const risolte = new Set<string>();
+    const sbagliate = new Set<string>();
     const autoriRisposteCorrette = new Set<string>();
     let punti = 0;
-    let errori = 0;
 
     for (const evento of [...storico].sort(perOrario)) {
       if (!this.poi.has(evento.idPoi)) continue;
-      const chiave = `${evento.idGiocatore}|${evento.idPoi}`;
+      const giocatoreInTappa = `${evento.idGiocatore}|${evento.idPoi}`;
 
       if (evento.tipo === 'POI_RAGGIUNTO') {
-        arriviGiocatore.add(chiave);
-        if (!arrivi.has(evento.idPoi)) punti += this.calcolaPunteggio(evento);
-        arrivi.add(evento.idPoi);
+        arriviGiocatore.add(giocatoreInTappa);
+        if (!raggiunti.has(evento.idPoi)) punti += this.calcolaPunteggio(evento);
+        raggiunti.add(evento.idPoi);
         continue;
       }
 
-      // Una risposta vale solo se il giocatore era sul posto, e ne vale una sola a testa:
+      // Una risposta vale solo se il giocatore era sul posto, e ne vale una sola a testa per domanda:
       // così un client manomesso non può provare tutte le opzioni.
-      if (!arriviGiocatore.has(chiave) || giaRisposto.has(chiave)) continue;
-      giaRisposto.add(chiave);
-      risposti.add(evento.idPoi);
+      const domanda = chiaveDomanda(evento.idPoi, evento.idDomanda);
+      const tentativo = `${evento.idGiocatore}|${domanda}`;
+      if (!this.trovaDomanda(evento) || !arriviGiocatore.has(giocatoreInTappa) || risposteGiocatore.has(tentativo)) continue;
+      risposteGiocatore.add(tentativo);
+      risposte.add(domanda);
 
       if (!this.verificaRisposta(evento)) {
-        errori += 1;
-      } else if (!risolti.has(evento.idPoi)) {
+        sbagliate.add(domanda);
+      } else if (!risolte.has(domanda)) {
         punti += this.calcolaPunteggio(evento);
-        risolti.add(evento.idPoi);
+        risolte.add(domanda);
         autoriRisposteCorrette.add(evento.idGiocatore);
       }
     }
 
+    const tutte = (poi: PuntoDiInteresse, condizione: (domanda: string) => boolean) =>
+      poi.domande.every((d) => condizione(chiaveDomanda(poi.id, d.id)));
+    const completati = [...this.poi.values()].filter((p) => tutte(p, (d) => risposte.has(d)));
     const attivi = [...this.poi.values()].filter((p) => p.attivo);
-    const completo = attivi.length > 0 && attivi.every((p) => risposti.has(p.id));
-    const badge: IdBadge[] = [];
-    if (risolti.size > 0) badge.push('prima-tappa');
-    if (autoriRisposteCorrette.size > 1) badge.push('gioco-di-squadra');
-    if (completo) badge.push('itinerario-completo');
-    if (completo && errori === 0) badge.push('senza-errori');
+    const attiviCompletati = attivi.filter((p) => completati.includes(p)).length;
+    const completo = attivi.length > 0 && attiviCompletati === attivi.length;
 
-    return { punti, badge, poiRisolti: [...risolti] };
+    const badge: IdBadge[] = [];
+    if (completati.length > 0) badge.push('prima-tappa');
+    if (completati.some((p) => tutte(p, (d) => risolte.has(d) && !sbagliate.has(d)))) badge.push('tappa-perfetta');
+    if (autoriRisposteCorrette.size > 1) badge.push('gioco-di-squadra');
+    if (attivi.length > 1 && attiviCompletati >= attivi.length / 2) badge.push('meta-percorso');
+    if (completo) badge.push('itinerario-completo');
+    if (completo && sbagliate.size === 0) badge.push('senza-errori');
+
+    return {
+      punti, badge, poiRaggiunti: [...raggiunti], domandeRisolte: [...risolte], poiCompletati: completati.map((p) => p.id),
+    };
+  }
+
+  private trovaDomanda({ idPoi, idDomanda }: EventoRispostaData): Domanda | undefined {
+    return this.poi.get(idPoi)?.domande.find((d) => d.id === idDomanda);
   }
 }

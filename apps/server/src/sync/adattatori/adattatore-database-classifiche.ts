@@ -8,19 +8,23 @@ export class AdattatoreDatabaseClassifiche implements IArchivioClassifiche {
   async aggiornaProiezione(idSquadra: string, idItinerario: string, dati: AggiornamentoProiezione): Promise<void> {
     await this.db.eseguiQuery(
       `INSERT INTO proiezione_classifiche AS p
-         (id_squadra, id_itinerario, punti, badge, poi_risolti, eventi_considerati)
-       VALUES ($1, $2, $3, $4, $5, $6)
+         (id_squadra, id_itinerario, punti, badge, poi_raggiunti, domande_risolte, poi_completati, eventi_considerati)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (id_squadra, id_itinerario) DO UPDATE SET
-         punti = EXCLUDED.punti, badge = EXCLUDED.badge, poi_risolti = EXCLUDED.poi_risolti,
+         punti = EXCLUDED.punti, badge = EXCLUDED.badge, poi_raggiunti = EXCLUDED.poi_raggiunti,
+         domande_risolte = EXCLUDED.domande_risolte, poi_completati = EXCLUDED.poi_completati,
          eventi_considerati = EXCLUDED.eventi_considerati, aggiornata_il = now()
        WHERE EXCLUDED.eventi_considerati >= p.eventi_considerati`,
-      [idSquadra, idItinerario, dati.punti, dati.badge, dati.poiRisolti, dati.eventiConsiderati],
+      [idSquadra, idItinerario, dati.punti, dati.badge, dati.poiRaggiunti, dati.domandeRisolte, dati.poiCompletati, dati.eventiConsiderati],
     );
   }
 
   getClassifica(idItinerario: string, idSquadra?: string): Promise<VoceClassifica[]> {
     return this.db.eseguiQuery<VoceClassifica>(
-      `SELECT c.posizione, s.id AS "idSquadra", s.nome AS "nomeSquadra", c.punti, c.badge, c.poi_risolti AS "poiRisolti"
+      `SELECT c.posizione, s.id AS "idSquadra", s.nome AS "nomeSquadra", c.punti, c.badge,
+              CASE WHEN s.id = $3 THEN c.poi_raggiunti ELSE '{}' END AS "poiRaggiunti",
+              CASE WHEN s.id = $3 THEN c.domande_risolte ELSE '{}' END AS "domandeRisolte",
+              CASE WHEN s.id = $3 THEN c.poi_completati ELSE '{}' END AS "poiCompletati"
        FROM (
          SELECT *, (RANK() OVER (ORDER BY punti DESC))::int AS posizione, ROW_NUMBER() OVER (ORDER BY punti DESC, id_squadra) AS riga
          FROM proiezione_classifiche WHERE id_itinerario = $1

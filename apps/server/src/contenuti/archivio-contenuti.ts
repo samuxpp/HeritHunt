@@ -36,12 +36,12 @@ export class AdattatoreDatabaseContenuti implements IArchivioContenuti {
   constructor(private readonly db: DatabaseRelazionale) {}
 
   elencaItinerari() {
-    return this.db.eseguiQuery<Itinerario>('SELECT id, titolo, descrizione, mappa, versione FROM itinerari ORDER BY titolo');
+    return this.db.eseguiQuery<Itinerario>('SELECT id, titolo, descrizione, mappa, versione FROM itinerari WHERE NOT ritirato ORDER BY titolo');
   }
 
   async trovaItinerario(id: string) {
     return (await this.db.eseguiQuery<Itinerario>(
-      'SELECT id, titolo, descrizione, mappa, versione FROM itinerari WHERE id = $1', [id],
+      'SELECT id, titolo, descrizione, mappa, versione FROM itinerari WHERE id = $1 AND NOT ritirato', [id],
     ))[0];
   }
 
@@ -56,7 +56,8 @@ export class AdattatoreDatabaseContenuti implements IArchivioContenuti {
 
   async puntiDellItinerario(idItinerario: string) {
     const righe = await this.db.eseguiQuery<RigaPunto>(
-      `SELECT id, ordine, nome, descrizione, storia, immagine, lat, lng, raggio_metri AS "raggioMetri", quiz, attivo
+      `SELECT id, ordine, nome, descrizione, storia, immagine, lat, lng, raggio_metri AS "raggioMetri",
+              monumento, domande, sigillo, attivo
        FROM punti_di_interesse WHERE id_itinerario = $1 ORDER BY ordine, id`,
       [idItinerario],
     );
@@ -66,14 +67,16 @@ export class AdattatoreDatabaseContenuti implements IArchivioContenuti {
   async salvaPunto(idItinerario: string, p: PuntoDiInteresse) {
     await this.db.eseguiQuery(
       `INSERT INTO punti_di_interesse
-         (id, id_itinerario, ordine, nome, descrizione, storia, immagine, lat, lng, raggio_metri, quiz, attivo)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         (id, id_itinerario, ordine, nome, descrizione, storia, immagine, lat, lng, raggio_metri,
+          monumento, domande, sigillo, attivo)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        ON CONFLICT (id) DO UPDATE SET
          ordine = EXCLUDED.ordine, nome = EXCLUDED.nome, descrizione = EXCLUDED.descrizione, storia = EXCLUDED.storia,
          immagine = EXCLUDED.immagine, lat = EXCLUDED.lat, lng = EXCLUDED.lng, raggio_metri = EXCLUDED.raggio_metri,
-         quiz = EXCLUDED.quiz, attivo = EXCLUDED.attivo`,
+         monumento = EXCLUDED.monumento, domande = EXCLUDED.domande, sigillo = EXCLUDED.sigillo, attivo = EXCLUDED.attivo`,
       [p.id, idItinerario, p.ordine, p.nome, p.descrizione, p.storia, p.immagine,
-        p.geofence.lat, p.geofence.lng, p.geofence.raggioMetri, JSON.stringify(p.quiz), p.attivo],
+        p.geofence.lat, p.geofence.lng, p.geofence.raggioMetri,
+        JSON.stringify(p.monumento), JSON.stringify(p.domande), JSON.stringify(p.sigillo), p.attivo],
     );
   }
 
@@ -93,14 +96,17 @@ export class AdattatoreDatabaseContenuti implements IArchivioContenuti {
 
   async ultimoPacchetto(idItinerario: string) {
     const [riga] = await this.db.eseguiQuery<{ contenuto: PacchettoItinerario }>(
-      'SELECT contenuto FROM pacchetti WHERE id_itinerario = $1 ORDER BY versione DESC LIMIT 1', [idItinerario],
+      `SELECT p.contenuto FROM pacchetti p JOIN itinerari i ON i.id = p.id_itinerario
+       WHERE i.id = $1 AND NOT i.ritirato ORDER BY p.versione DESC LIMIT 1`,
+      [idItinerario],
     );
     return riga?.contenuto;
   }
 
   async indicePubblicati() {
     const righe = await this.db.eseguiQuery<{ contenuto: PacchettoItinerario }>(
-      'SELECT DISTINCT ON (id_itinerario) contenuto FROM pacchetti ORDER BY id_itinerario, versione DESC',
+      `SELECT DISTINCT ON (i.id) p.contenuto FROM pacchetti p JOIN itinerari i ON i.id = p.id_itinerario
+       WHERE NOT i.ritirato ORDER BY i.id, p.versione DESC`,
     );
     return righe.map(({ contenuto: { id, titolo, descrizione, versione, puntiDiInteresse } }) => ({
       id, titolo, descrizione, versione, tappe: puntiDiInteresse.filter((p) => p.attivo).length,

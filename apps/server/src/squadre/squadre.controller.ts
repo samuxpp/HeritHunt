@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Inject, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
+import { IdentitaCorrente, Ruoli } from '../autenticazione/guardia-ruoli.js';
 import { PipeZod } from '../condiviso/validazione.js';
-import { ARCHIVIO_CLASSIFICHE, type IArchivioClassifiche } from '../sync/dominio/porte.js';
+import { ARCHIVIO_CLASSIFICHE, type IArchivioClassifiche, type IdentitaGiocatore } from '../sync/dominio/porte.js';
 import { ServizioSquadre } from './servizio-squadre.js';
 
 const nome = z.string().trim().min(2).max(30);
@@ -23,6 +24,14 @@ export class SquadreController {
   @Post('squadre/ingresso')
   entra(@Body(new PipeZod(schemaIngresso)) dati: z.infer<typeof schemaIngresso>) {
     return this.squadre.entra(dati.codiceInvito, dati.nickname);
+  }
+
+  /** Diritto alla cancellazione (GDPR, art. 17): riguarda solo chi fa la richiesta. */
+  @Delete('squadre/giocatore')
+  @HttpCode(204)
+  @Ruoli('giocatore')
+  cancellaDatiPersonali(@IdentitaCorrente() giocatore: IdentitaGiocatore): Promise<void> {
+    return this.squadre.anonimizzaGiocatore(giocatore.idGiocatore);
   }
 
   /** Lato query del CQRS: legge solo la proiezione, mai il registro eventi. */

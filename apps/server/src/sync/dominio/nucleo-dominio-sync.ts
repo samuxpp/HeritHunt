@@ -61,7 +61,9 @@ export class NucleoDominioSync implements IPortaSync {
     }
     if (Date.parse(evento.orario) > this.adesso() + TOLLERANZA_OROLOGIO_MS) return 'L’orario dell’evento è nel futuro';
     const punti = await this.catalogo.puntiDiInteresse(evento.idItinerario);
-    if (!punti?.some((p) => p.id === evento.idPoi)) return 'Punto di interesse sconosciuto';
+    const poi = punti?.find((p) => p.id === evento.idPoi);
+    if (!poi) return 'Punto di interesse sconosciuto';
+    if (evento.tipo === 'RISPOSTA_DATA' && !poi.domande.some((d) => d.id === evento.idDomanda)) return 'Domanda sconosciuta';
     return undefined;
   }
 }

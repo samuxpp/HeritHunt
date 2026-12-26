@@ -78,10 +78,22 @@ export class StrategiaSimulazione implements IStrategiaLetturaGPS {
 
   constructor(private readonly fileTracce: string, private readonly intervalloMs = 600) {}
 
-  async leggiPosizione(): Promise<LetturaPosizione> {
+  private async carica() {
     this.letture ??= ((await (await fetch(this.fileTracce)).json()) as { letture: [number, number, number][] }).letture;
+    return this.letture;
+  }
+
+  /** Salta al punto del percorso più vicino al luogo indicato. */
+  async vaiVicino(luogo: { lat: number; lng: number }): Promise<void> {
+    const scala = Math.cos((luogo.lat * Math.PI) / 180);
+    const distanze = (await this.carica()).map(([lat, lng]) => Math.hypot(lat - luogo.lat, (lng - luogo.lng) * scala));
+    this.indice = distanze.indexOf(Math.min(...distanze));
+  }
+
+  async leggiPosizione(): Promise<LetturaPosizione> {
+    const letture = await this.carica();
     await this.campionatore.prossimo(this.intervalloMs);
-    const [lat, lng, accuratezza] = this.letture[Math.min(this.indice++, this.letture.length - 1)];
+    const [lat, lng, accuratezza] = letture[Math.min(this.indice++, letture.length - 1)];
     return { lat, lng, accuratezza, confermeRichieste: 3 };
   }
 }

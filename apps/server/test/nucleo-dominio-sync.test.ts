@@ -10,20 +10,20 @@ const anna = { idGiocatore: 'anna', idSquadra: 'squadra' };
 const bruno = { idGiocatore: 'bruno', idSquadra: 'squadra' };
 
 const evento = (g: typeof anna, minuto: number, idOpzione?: string): EventoDiGioco => {
-  const base = { ...g, id: randomUUID(), idItinerario: 'roma', idPoi: 'pantheon', orario: new Date(ADESSO + (minuto - 60) * 60_000).toISOString() };
-  return idOpzione ? { ...base, tipo: 'RISPOSTA_DATA', idOpzione } : { ...base, tipo: 'POI_RAGGIUNTO' };
+  const base = { ...g, id: randomUUID(), idItinerario: 'bari', idPoi: 'castello-svevo', orario: new Date(ADESSO + (minuto - 60) * 60_000).toISOString() };
+  return idOpzione ? { ...base, tipo: 'RISPOSTA_DATA', idDomanda: 'd1', idOpzione } : { ...base, tipo: 'POI_RAGGIUNTO' };
 };
 
 describe('NucleoDominioSync con adattatore in memoria', () => {
   let memoria: AdattatoreInMemoria;
   let contenuti: PuntoDiInteresse[];
   let nucleo: NucleoDominioSync;
-  const punti = async () => (await memoria.getClassifica('roma'))[0]?.punti;
+  const punti = async () => (await memoria.getClassifica('bari'))[0]?.punti;
 
   beforeEach(() => {
     memoria = new AdattatoreInMemoria();
     contenuti = structuredClone(PUNTI_DEMO);
-    nucleo = new NucleoDominioSync(memoria, memoria, { puntiDiInteresse: async (id) => (id === 'roma' ? contenuti : undefined) }, () => ADESSO);
+    nucleo = new NucleoDominioSync(memoria, memoria, { puntiDiInteresse: async (id) => (id === 'bari' ? contenuti : undefined) }, () => ADESSO);
   });
 
   it('conferma un duplicato senza contarlo due volte (Idempotent Receiver)', async () => {
@@ -31,28 +31,31 @@ describe('NucleoDominioSync con adattatore in memoria', () => {
     await nucleo.sincronizzaEventi(anna, eventi);
     const esito = await nucleo.sincronizzaEventi(anna, eventi);
     expect(esito).toEqual({ confermati: eventi.map((e) => e.id), rifiutati: [] });
-    expect(await punti()).toBe(60);
+    expect(await punti()).toBe(35);
   });
 
   it('conta una volta due risposte offline della stessa squadra, in qualsiasi ordine (S2)', async () => {
     await nucleo.sincronizzaEventi(bruno, [evento(bruno, 5), evento(bruno, 9, 'B')]);
     await nucleo.sincronizzaEventi(anna, [evento(anna, 1), evento(anna, 4, 'B')]);
-    expect(await punti()).toBe(60);
+    expect(await punti()).toBe(35);
   });
 
-  it('rifiuta eventi futuri, di altri giocatori o su PoI sconosciuti senza bloccare gli altri', async () => {
+  it('rifiuta eventi futuri, di altri giocatori o su PoI e domande sconosciuti senza bloccare gli altri', async () => {
     const buono = evento(anna, 1);
-    const esito = await nucleo.sincronizzaEventi(anna, [evento(anna, 90), evento(bruno, 1), { ...evento(anna, 1), idPoi: 'x' }, buono]);
+    const domandaIgnota = { ...evento(anna, 2, 'B'), idDomanda: 'x' } as EventoDiGioco;
+    const esito = await nucleo.sincronizzaEventi(anna, [
+      evento(anna, 90), evento(bruno, 1), { ...evento(anna, 1), idPoi: 'x' }, domandaIgnota, buono,
+    ]);
     expect(esito.confermati).toEqual([buono.id]);
-    expect(esito.rifiutati).toHaveLength(3);
+    expect(esito.rifiutati).toHaveLength(4);
   });
 
   it('ricalcola i punteggi dal registro quando si corregge la soluzione di un quiz', async () => {
     await nucleo.sincronizzaEventi(anna, [evento(anna, 1), evento(anna, 2, 'A')]);
     expect(await punti()).toBe(10);
-    contenuti.find((p) => p.id === 'pantheon')!.quiz.idOpzioneCorretta = 'A';
-    await nucleo.ricalcolaItinerario('roma');
-    expect(await punti()).toBe(60);
+    contenuti.find((p) => p.id === 'castello-svevo')!.domande[0].idOpzioneCorretta = 'A';
+    await nucleo.ricalcolaItinerario('bari');
+    expect(await punti()).toBe(35);
   });
 
   it('ripara la proiezione se il server si era fermato dopo aver salvato l’evento', async () => {

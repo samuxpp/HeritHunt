@@ -7,6 +7,7 @@ export type StatoMissione = 'bloccata' | 'disponibile' | 'inCorso' | 'completata
 export interface Risposta {
   idItinerario: string;
   idPoi: string;
+  idDomanda: string;
   idOpzione: string;
   corretta: boolean;
 }
@@ -15,8 +16,9 @@ export interface Risposta {
 export interface DatiMissione {
   poi: PuntoDiInteresse;
   stato: StatoMissione;
-  risposta?: Risposta;
-  /** Situazione nell'outbox dell'evento di risposta; assente se già confermato o mai creato. */
+  /** Una per ogni domanda a cui il giocatore ha già risposto. */
+  risposte: Risposta[];
+  /** Situazione nell'outbox delle risposte; assente se tutte confermate o mai create. */
   outbox?: 'in_attesa' | 'rifiutato';
 }
 
@@ -29,7 +31,7 @@ export interface IRepositoryDati {
   missioniDellItinerario(idItinerario: string): Promise<DatiMissione[]>;
 
   // Gioco: risposta e arrivo aggiornano la missione e accodano l'evento in modo atomico (Transactional Outbox)
-  salvaRisposta(risposta: Risposta, evento: EventoDiGioco): Promise<void>;
+  salvaRisposta(risposta: Risposta, evento: EventoDiGioco, stato: StatoMissione): Promise<void>;
   /** Registra solo il primo arrivo: restituisce false se la missione era già sbloccata. */
   salvaArrivo(evento: EventoDiGioco): Promise<boolean>;
   salvaStatoMissione(idItinerario: string, idPoi: string, stato: StatoMissione): Promise<void>;
@@ -46,6 +48,9 @@ export interface IRepositoryDati {
   salvaSessione(sessione: SessioneGiocatore): Promise<void>;
   getClassifica(idItinerario: string): Promise<VoceClassifica[]>;
   salvaClassifica(idItinerario: string, classifica: VoceClassifica[]): Promise<void>;
+  /** Premi già mostrati al giocatore: gli altri vanno ancora annunciati. */
+  getPremiVisti(idItinerario: string): Promise<string[]>;
+  salvaPremiVisti(idItinerario: string, premi: string[]): Promise<void>;
   /** Cancella sessione, progressi e outbox; conserva i contenuti scaricati. */
   esciDallaSquadra(): Promise<void>;
 }
@@ -55,14 +60,14 @@ export type StatoOutbox = 'in_attesa' | 'confermato' | 'rifiutato';
 /** Unisce contenuti e progressi; condivisa dalle due implementazioni perché non diano risultati diversi. */
 export function componiMissioni(
   punti: PuntoDiInteresse[],
-  progressi: (idPoi: string) => { stato?: StatoMissione; risposta?: Risposta },
+  progressi: (idPoi: string) => { stato?: StatoMissione; risposte: Risposta[] },
   outbox: { evento: EventoDiGioco; stato: StatoOutbox }[],
 ): DatiMissione[] {
   return punti
     .map((poi) => {
-      const { stato = 'bloccata', risposta } = progressi(poi.id);
-      const voce = outbox.find((v) => v.evento.tipo === 'RISPOSTA_DATA' && v.evento.idPoi === poi.id);
-      return { poi, stato, risposta, outbox: voce && voce.stato !== 'confermato' ? voce.stato : undefined };
+      const { stato = 'bloccata', risposte } = progressi(poi.id);
+      const invii = outbox.filter((v) => v.evento.tipo === 'RISPOSTA_DATA' && v.evento.idPoi === poi.id).map((v) => v.stato);
+      return { poi, stato, risposte, outbox: (['in_attesa', 'rifiutato'] as const).find((s) => invii.includes(s)) };
     })
     // Un PoI ritirato dal curatore resta visibile solo a chi l'aveva già raggiunto.
     .filter((m) => m.poi.attivo || m.stato !== 'bloccata')

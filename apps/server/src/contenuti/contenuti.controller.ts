@@ -2,7 +2,7 @@ import {
   BadRequestException, Body, Controller, Get, HttpCode, Inject, Param, Post, Put, UploadedFile, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { RAGGIO_MINIMO_METRI } from '@herithunt/regole';
+import { MODELLI_MONUMENTO, RAGGIO_MINIMO_METRI } from '@herithunt/regole';
 import { z } from 'zod';
 import { Ruoli } from '../autenticazione/guardia-ruoli.js';
 import { PipeZod } from '../condiviso/validazione.js';
@@ -11,24 +11,27 @@ import { ServizioContenuti } from './servizio-contenuti.js';
 const testo = (max: number) => z.string().trim().min(1).max(max);
 
 const schemaItinerario = z.object({ titolo: testo(100), descrizione: testo(500) });
+const coordinate = { lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) };
+const schemaDomanda = z.object({
+  id: testo(10),
+  testo: testo(300),
+  opzioni: z.array(z.object({ id: testo(10), testo: testo(200) })).min(2).max(6),
+  idOpzioneCorretta: testo(10),
+  spiegazione: testo(500),
+  punti: z.int().min(1).max(500),
+}).refine((d) => d.opzioni.some((o) => o.id === d.idOpzioneCorretta), 'La risposta corretta non è tra le opzioni');
+
 const schemaPunto = z.object({
   ordine: z.int().min(1).max(100),
   nome: testo(100),
   descrizione: testo(300),
   storia: testo(5000),
   immagine: z.string().startsWith('/contenuti/immagini/').nullable(),
-  geofence: z.object({
-    lat: z.number().min(-90).max(90),
-    lng: z.number().min(-180).max(180),
-    raggioMetri: z.int().min(RAGGIO_MINIMO_METRI).max(200),
-  }),
-  quiz: z.object({
-    domanda: testo(300),
-    opzioni: z.array(z.object({ id: testo(10), testo: testo(200) })).min(2).max(6),
-    idOpzioneCorretta: testo(10),
-    spiegazione: testo(500),
-    punti: z.int().min(1).max(500),
-  }).refine((q) => q.opzioni.some((o) => o.id === q.idOpzioneCorretta), 'La risposta corretta non è tra le opzioni'),
+  geofence: z.object({ ...coordinate, raggioMetri: z.int().min(RAGGIO_MINIMO_METRI).max(200) }),
+  monumento: z.object({ ...coordinate, modello: z.enum(MODELLI_MONUMENTO), direzione: z.number().min(0).max(360) }),
+  domande: z.array(schemaDomanda).min(1).max(10)
+    .refine((elenco) => new Set(elenco.map((d) => d.id)).size === elenco.length, 'Due domande hanno lo stesso identificatore'),
+  sigillo: z.object({ nome: testo(60), descrizione: testo(200) }),
   attivo: z.boolean(),
 });
 

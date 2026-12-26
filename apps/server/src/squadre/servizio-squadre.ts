@@ -27,6 +27,10 @@ export class ServizioSquadre {
     return this.aggiungi(squadra, nickname);
   }
 
+  anonimizzaGiocatore(idGiocatore: string): Promise<void> {
+    return this.archivio.anonimizzaGiocatore(idGiocatore);
+  }
+
   private async aggiungi(squadra: Squadra, nickname: string): Promise<SessioneGiocatore> {
     const idGiocatore = randomUUID();
     if (!(await this.archivio.aggiungiGiocatore(idGiocatore, squadra.id, nickname))) {

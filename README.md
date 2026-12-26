@@ -1,7 +1,7 @@
 # HeritHunt
 
-Caccia al patrimonio a squadre: una PWA che sblocca storie e quiz quando il giocatore raggiunge un luogo, e che dopo il
-primo caricamento funziona senza rete. Progetto per l'esame di *Software Architecture and Pattern Design*.
+Caccia al patrimonio a squadre, ambientata a Bari: una PWA con una mappa 3D della città che sblocca storie, domande e premi
+quando il giocatore raggiunge un luogo, e che dopo il primo caricamento funziona senza rete. Progetto per l'esame di *Software Architecture and Pattern Design*.
 
 | Cartella | Contenuto |
 | --- | --- |
@@ -10,7 +10,7 @@ primo caricamento funziona senza rete. Progetto per l'esame di *Software Archite
 | `apps/pwa` | App dei giocatori (React, Service Worker, IndexedDB) |
 | `apps/backoffice` | Applicazione dei curatori |
 | `infrastruttura` | Dockerfile e configurazione di Caddy |
-| `docs` | [Pattern](docs/pattern.md), [decisioni](docs/decisioni.md), [guida alla demo](docs/guida-demo.md) |
+| `docs` | [Pattern](docs/pattern.md), [decisioni](docs/decisioni.md), [guida alla demo](docs/guida-demo.md), [requisiti](docs/requisiti.md), [fonti](docs/fonti.md) |
 
 ## Avvio con Docker
 
@@ -33,7 +33,7 @@ Serve solo Docker Desktop (o Docker Engine con Compose).
 
 | Indirizzo | Cosa |
 | --- | --- |
-| <http://localhost:8080/?itinerario=roma-barocca-e-antica> | App dei giocatori, come dopo la scansione del QR code |
+| <http://localhost:8080/?itinerario=bari-tra-mare-e-pietra> | App dei giocatori, come dopo la scansione del QR code |
 | <http://localhost:8080/backoffice/> | Back-office: `curatore@herithunt.local` o `admin@herithunt.local`, con `PASSWORD_DEMO` |
 | <http://localhost:8080/api/salute> | Stato del server |
 
@@ -71,6 +71,17 @@ Poi, in tre terminali: `npm run dev:server`, `npm run dev:pwa` (<http://localhos
 (<http://localhost:5173/backoffice/>). In questa modalità il Service Worker non è attivo: l'uso offline si prova con la
 versione compilata.
 
+## Mappa e percorso simulato
+
+Le tile vettoriali si generano da `contenuti/mappa/bari.json` prima di ogni compilazione. Questi comandi servono solo se cambiano
+l'area o le tappe:
+
+| Comando | Risultato |
+| --- | --- |
+| `node scripts/estrai-mappa.mjs CARTELLA contenuti/mappa/bari.json` | Estrae strade, edifici e mare dai file `.osm` di una cartella |
+| `node scripts/genera-tile.mjs` | Crea le tile in `apps/pwa/public/tile` (cancella prima la cartella `bari` per rifarle) |
+| `node scripts/genera-traccia.mjs` | Ricalcola la passeggiata simulata tra le tappe |
+
 ## Controlli
 
 | Comando | Verifica |
@@ -78,7 +89,7 @@ versione compilata.
 | `npm run lint` | Stile del codice |
 | `npm run typecheck` | Tipi (dopo `npm run build:regole`) |
 | `npm test` | Test unitari e di integrazione, senza servizi esterni |
-| `npm run test:e2e` | Scenari S1, S2, S5 e S6 in un browser, con l'app avviata |
+| `npm run test:e2e` | Scenari S1, S2, S5 e S6, tre formati di schermo e cancellazione dei dati, con l'app avviata |
 | `npm run carico` | RNF-12: 500 sincronizzazioni insieme. Crea squadre vere, usalo solo su dati di prova |
 
 Per i test end-to-end con il Chrome già installato:
@@ -91,5 +102,6 @@ La stessa sequenza gira in GitHub Actions a ogni pull request (`.github/workflow
 
 ## Licenze
 
-I dati della mappa in `contenuti/mappa` sono © OpenStreetMap contributors, licenza ODbL. Le illustrazioni in
-`apps/server/seed/immagini` sono state disegnate per il progetto.
+I dati della mappa in `contenuti/mappa` sono © OpenStreetMap contributors, licenza ODbL. I modelli 3D
+dei monumenti (`apps/pwa/src/presentazione/mappa/monumenti-3d.ts`) sono stati disegnati per il progetto. Caratteri: Cinzel e
+Alegreya Sans, licenza OFL.

@@ -30,6 +30,11 @@ export class ServizioPosizione {
     this.motore.setStrategia(strategia);
   }
 
+  usaGps(): void {
+    this.simulazione = undefined;
+    this.motore.setStrategia(this.esplorazione);
+  }
+
   avvia(): void {
     this.attivo = true;
     this.riavvia();
