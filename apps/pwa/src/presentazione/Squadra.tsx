@@ -1,10 +1,17 @@
+import { useState } from 'react';
 import type { Applicazione } from '../applicazione';
 import type { StatoInterfaccia } from './interfaccia-utente';
-import { Badge } from './Riepilogo';
+import { InformativaPrivacy } from './Privacy';
+
+const TESTO_OFFLINE = {
+  pronta: 'Itinerario disponibile offline.',
+  'non-disponibile': 'La mappa non è ancora salvata sul telefono: resta collegato per completare il download.',
+};
 
 export function SchermataSquadra({ stato, applicazione }: { stato: StatoInterfaccia; applicazione: Applicazione }) {
   const sessione = stato.sessione!;
-  const badge = stato.classifica.find((v) => v.idSquadra === sessione.idSquadra)?.badge ?? [];
+  const [privacy, setPrivacy] = useState(false);
+  const [errore, setErrore] = useState('');
 
   function esci() {
     const avviso = stato.inAttesa > 0
@@ -13,18 +20,35 @@ export function SchermataSquadra({ stato, applicazione }: { stato: StatoInterfac
     if (confirm(avviso)) void applicazione.esciDallaSquadra();
   }
 
+  function cancellaDati() {
+    if (!confirm('Il tuo nickname verrà eliminato dal server e i progressi da questo telefono. I punti della squadra restano. Non si può annullare. Vuoi procedere?')) return;
+    setErrore('');
+    applicazione.cancellaDatiPersonali().catch(() => setErrore('Cancellazione non riuscita: serve la rete. Riprova tra poco.'));
+  }
+
   return (
-    <div className="contenuto">
+    <>
       <h1>{sessione.nomeSquadra}</h1>
-      <p>Giochi come <strong>{sessione.nickname}</strong>.</p>
-      <p>Codice di invito per i compagni:</p>
+      <p>Giochi come <strong>{sessione.nickname}</strong>. Codice di invito per i compagni:</p>
       <p className="codice" data-testid="codice">{sessione.codiceInvito}</p>
-      <h2>Badge</h2>
-      {badge.length > 0 ? <Badge elenco={badge} /> : <p>Rispondi correttamente a una tappa per ottenere il primo.</p>}
+
       <h2>Sincronizzazione</h2>
       <p>{stato.inAttesa === 0 ? 'Tutti i progressi sono sul server.' : `${stato.inAttesa} eventi salvati sul telefono, in attesa di invio.`}</p>
+      <p>{typeof stato.mappaOffline === 'number' ? `Scarico la mappa: ${stato.mappaOffline}%` : TESTO_OFFLINE[stato.mappaOffline]}</p>
       <button type="button" onClick={() => applicazione.sincronizza()}>Sincronizza ora</button>
-      <button type="button" onClick={esci}>Esci dalla squadra</button>
-    </div>
+
+      <h2>Itinerario</h2>
+      <p>{stato.pacchetto!.titolo}</p>
+      <button type="button" onClick={() => { history.replaceState(null, ''); applicazione.cambiaItinerario(); }}>Cambia itinerario</button>
+
+      <h2>I tuoi dati</h2>
+      {errore && <p className="avviso" role="alert">{errore}</p>}
+      <div className="azioni">
+        <button type="button" onClick={() => setPrivacy(true)}>Informativa privacy</button>
+        <button type="button" onClick={esci}>Esci dalla squadra</button>
+        <button type="button" className="pericolo" onClick={cancellaDati}>Cancella i miei dati</button>
+      </div>
+      {privacy && <InformativaPrivacy chiudi={() => setPrivacy(false)} />}
+    </>
   );
 }
