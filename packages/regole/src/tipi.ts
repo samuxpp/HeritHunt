@@ -5,8 +5,10 @@ export interface Opzione {
   testo: string;
 }
 
-export interface Quiz {
-  domanda: string;
+export interface Domanda {
+  /** Unico nel punto di interesse. Non va riusato: gli eventi già registrati vi fanno riferimento. */
+  id: string;
+  testo: string;
   opzioni: Opzione[];
   /** Presente anche sul client: serve a mostrare il punteggio provvisorio offline. */
   idOpzioneCorretta: string;
@@ -20,7 +22,29 @@ export interface Geofence {
   raggioMetri: number;
 }
 
-/** Un punto di interesse con la missione collegata (storia + quiz). */
+/** Modelli 3D disegnati dalla PWA (presentazione/mappa/monumenti-3d.ts). «generico» è quello per i luoghi nuovi. */
+export const MODELLI_MONUMENTO = [
+  'castello', 'arco', 'cattedrale', 'basilica', 'colonna', 'fortino', 'teatro-sul-mare', 'barche',
+  'teatro', 'acquedotto', 'ateneo', 'generico',
+] as const;
+export type ModelloMonumento = (typeof MODELLI_MONUMENTO)[number];
+
+/** Dove e come disegnare il monumento: la geofence indica invece dove deve trovarsi il giocatore. */
+export interface Monumento {
+  modello: ModelloMonumento;
+  lat: number;
+  lng: number;
+  /** Gradi in senso orario a partire da nord verso cui guarda la facciata. */
+  direzione: number;
+}
+
+/** Sigillo che la squadra ottiene completando la tappa. */
+export interface Sigillo {
+  nome: string;
+  descrizione: string;
+}
+
+/** Un punto di interesse con la missione collegata (storia, domande e sigillo). */
 export interface PuntoDiInteresse {
   id: string;
   ordine: number;
@@ -31,7 +55,9 @@ export interface PuntoDiInteresse {
   storia: string;
   immagine: string | null;
   geofence: Geofence;
-  quiz: Quiz;
+  monumento: Monumento;
+  domande: Domanda[];
+  sigillo: Sigillo;
   /** I PoI non si cancellano mai: gli eventi già registrati vi fanno riferimento. */
   attivo: boolean;
 }
@@ -80,21 +106,27 @@ export interface EventoPoiRaggiunto extends EventoBase {
 
 export interface EventoRispostaData extends EventoBase {
   tipo: 'RISPOSTA_DATA';
+  idDomanda: string;
   idOpzione: string;
 }
 
 /** Fatti accaduti sul campo. Non contengono mai punti né coordinate (RNF-09, RNF-10). */
 export type EventoDiGioco = EventoPoiRaggiunto | EventoRispostaData;
 
-export type IdBadge = 'prima-tappa' | 'gioco-di-squadra' | 'itinerario-completo' | 'senza-errori';
+export type IdBadge =
+  | 'prima-tappa' | 'tappa-perfetta' | 'gioco-di-squadra' | 'meta-percorso' | 'itinerario-completo' | 'senza-errori';
 
 export interface RisultatoSquadra {
   punti: number;
   badge: IdBadge[];
-  /** PoI a cui la squadra ha risposto correttamente. */
-  poiRisolti: string[];
+  poiRaggiunti: string[];
+  /** Domande con una risposta corretta, nella forma prodotta da chiaveDomanda(). */
+  domandeRisolte: string[];
+  /** Tappe in cui la squadra ha risposto a tutte le domande. */
+  poiCompletati: string[];
 }
 
+/** Il dettaglio di tappe e domande è presente solo per la propria squadra: per le altre gli elenchi sono vuoti. */
 export interface VoceClassifica extends RisultatoSquadra {
   posizione: number;
   idSquadra: string;
