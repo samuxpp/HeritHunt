@@ -12,6 +12,8 @@ export interface IArchivioSquadre {
   trovaPerCodice(codiceInvito: string): Promise<Squadra | undefined>;
   /** Restituisce false se il nickname è già usato nella squadra. */
   aggiungiGiocatore(id: string, idSquadra: string, nickname: string): Promise<boolean>;
+  /** Cancella l'unico dato personale, il nickname: gli eventi restano, ma non sono più riconducibili a nessuno. */
+  anonimizzaGiocatore(id: string): Promise<void>;
 }
 
 export const ARCHIVIO_SQUADRE = Symbol('IArchivioSquadre');
@@ -40,5 +42,9 @@ export class AdattatoreDatabaseSquadre implements IArchivioSquadre {
       [id, idSquadra, nickname],
     );
     return righe.length > 0;
+  }
+
+  async anonimizzaGiocatore(id: string) {
+    await this.db.eseguiQuery("UPDATE giocatori SET nickname = 'rimosso-' || id WHERE id = $1", [id]);
   }
 }
