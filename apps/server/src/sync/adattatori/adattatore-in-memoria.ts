@@ -29,9 +29,12 @@ export class AdattatoreInMemoria implements IRegistroEventi, IArchivioClassifich
   async getClassifica(idItinerario: string, propria?: string): Promise<VoceClassifica[]> {
     const voci = [...(this.classifiche.get(idItinerario) ?? [])];
     return voci
-      .map(([idSquadra, { punti, badge, poiRisolti }]) => ({
+      .map(([idSquadra, { punti, badge, poiRaggiunti, domandeRisolte, poiCompletati }]) => ({
         posizione: 1 + voci.filter(([, altra]) => altra.punti > punti).length,
-        idSquadra, nomeSquadra: idSquadra, punti, badge, poiRisolti,
+        idSquadra, nomeSquadra: idSquadra, punti, badge,
+        ...(idSquadra === propria
+          ? { poiRaggiunti, domandeRisolte, poiCompletati }
+          : { poiRaggiunti: [], domandeRisolte: [], poiCompletati: [] }),
       }))
       .sort((a, b) => a.posizione - b.posizione)
       .filter((v, i) => i < POSIZIONI_IN_CLASSIFICA || v.idSquadra === propria);

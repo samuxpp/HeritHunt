@@ -16,7 +16,7 @@ const base = {
 // strictObject rifiuta i campi in più: un client non può inviare punti o coordinate (RNF-09, RNF-10).
 const schemaEvento = z.discriminatedUnion('tipo', [
   z.strictObject({ ...base, tipo: z.literal('POI_RAGGIUNTO') }),
-  z.strictObject({ ...base, tipo: z.literal('RISPOSTA_DATA'), idOpzione: z.string().min(1).max(10) }),
+  z.strictObject({ ...base, tipo: z.literal('RISPOSTA_DATA'), idDomanda: z.string().min(1).max(10), idOpzione: z.string().min(1).max(10) }),
 ]);
 const schemaRichiesta = z.object({
   idItinerario: z.string().min(1).max(200),
