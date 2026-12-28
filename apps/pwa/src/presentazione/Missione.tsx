@@ -135,7 +135,7 @@ function DomandaMissione({ dati: { poi, risposte }, idDomanda, ultima, rispondi,
           </div>
         )}
       </div>
-      {errore && <p className="avviso" role="alert">Risposta non salvata: lo spazio sul telefono potrebbe essere esaurito. Riprova.</p>}
+      {errore && <p className="avviso" role="alert">Risposta non salvata sul telefono. Riprova; se succede ancora, ricarica la pagina o libera spazio.</p>}
       {risposta ? (
         <button key="avanti" type="button" className="primario" onClick={avanti}>{ultima ? 'Vedi il risultato' : 'Prossima domanda'}</button>
       ) : (

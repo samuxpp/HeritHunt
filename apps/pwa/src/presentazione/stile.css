@@ -71,7 +71,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .soprattitolo { font-size: 0.95rem; font-weight: 500; color: var(--oro); }
 .fase { font-size: 0.95rem; color: var(--tenue); }
 .nota { font-size: 0.95rem; color: var(--tenue); }
-.avviso { padding: 0.75rem 1rem; border: 1px solid var(--linea); background: var(--mare-chiaro); }
+.avviso { padding: 0.75rem 1rem; border: 1px solid var(--linea); background: var(--mare-chiaro); color: var(--pietra); }
 .caricamento { position: fixed; inset: 0; display: grid; place-content: center; font-family: var(--titoli); font-size: 1.2rem; }
 
 /* ---- Partita ---- */

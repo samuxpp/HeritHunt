@@ -4,6 +4,7 @@ import { BusEventi } from '../src/logica/bus-eventi';
 import { CodaEventi } from '../src/logica/coda-eventi';
 import { LogicaDiGioco } from '../src/logica/logica-di-gioco';
 import { Missione } from '../src/logica/missione';
+import { nuovoId } from '../src/logica/nuovo-id';
 import { componiPremi, premiNuovi } from '../src/logica/premi';
 import { RepositoryInMemoria } from '../src/persistenza/repository-in-memoria';
 import { calcolaAttesa, GestoreSync, type ITrasportoSync } from '../src/servizi/gestore-sync';
@@ -142,6 +143,15 @@ describe('Partita offline e sincronizzazione', () => {
     await riaperta.caricaMissioni('bari');
     expect(riaperta.elencoMissioni().map((m) => m.missione.stato)).toEqual(['sincronizzata', 'bloccata']);
   });
+});
+
+it('crea UUID validi anche senza crypto.randomUUID, che manca in HTTP', () => {
+  const { getRandomValues } = crypto;
+  vi.stubGlobal('crypto', { getRandomValues: getRandomValues.bind(crypto) });
+  const ids = [nuovoId(), nuovoId()];
+  vi.unstubAllGlobals();
+  for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  expect(ids[0]).not.toBe(ids[1]);
 });
 
 it('il backoff raddoppia fino a 5 minuti, con variazione casuale', () => {

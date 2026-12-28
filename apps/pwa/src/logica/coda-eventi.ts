@@ -1,5 +1,6 @@
 import type { IRepositoryDati } from '../persistenza/repository-dati';
 import type { EventoBus, IObservable, IObserver } from './bus-eventi';
+import { nuovoId } from './nuovo-id';
 
 /** Trasforma l'arrivo in un PoI in un evento di gioco e lo mette nell'outbox. */
 export class CodaEventi implements IObserver {
@@ -17,7 +18,7 @@ export class CodaEventi implements IObserver {
     const sessione = await this.repository.getSessione();
     if (!sessione) return;
     const nuovo = await this.repository.salvaArrivo({
-      id: crypto.randomUUID(), tipo: 'POI_RAGGIUNTO', idGiocatore: sessione.idGiocatore, idSquadra: sessione.idSquadra,
+      id: nuovoId(), tipo: 'POI_RAGGIUNTO', idGiocatore: sessione.idGiocatore, idSquadra: sessione.idSquadra,
       idItinerario: this.idItinerario(), idPoi: evento.idPoi, orario,
     });
     if (nuovo) this.bus.publish({ tipo: 'EVENTO_ACCODATO' });

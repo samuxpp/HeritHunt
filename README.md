@@ -53,6 +53,8 @@ docker compose cp web:/data/caddy/pki/authorities/local/root.crt caddy-locale.cr
 Installa il certificato sul telefono come autorità attendibile, collega il telefono alla stessa rete e apri
 `https://INDIRIZZO:8443`. Al termine rimuovilo dal telefono.
 
+Con `http://INDIRIZZO:8080` si può provare solo il giro simulato: la posizione vera e il gioco senza rete non funzionano.
+
 ## Sviluppo senza ricostruire le immagini
 
 Serve Node 22.12 o successivo. In `.env`, `DATABASE_URL` deve contenere la stessa password di `POSTGRES_PASSWORD`.
