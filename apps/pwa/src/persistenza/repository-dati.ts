@@ -1,5 +1,5 @@
 import type {
-  EventoDiGioco, EventoRifiutato, PacchettoItinerario, PuntoDiInteresse, SessioneGiocatore, VoceClassifica,
+  ContributoGiocatore, EventoDiGioco, EventoRifiutato, PacchettoItinerario, PuntoDiInteresse, SessioneGiocatore, VoceClassifica,
 } from '@herithunt/regole';
 
 export type StatoMissione = 'bloccata' | 'disponibile' | 'inCorso' | 'completata' | 'sincronizzata';
@@ -43,11 +43,13 @@ export interface IRepositoryDati {
   segnaEventiRifiutati(rifiutati: EventoRifiutato[]): Promise<void>;
   eliminaEventiConfermati(): Promise<void>;
 
-  // Sessione e ultima classifica ricevuta
+  // Sessione, ultima classifica e ultimi contributi ricevuti
   getSessione(): Promise<SessioneGiocatore | undefined>;
   salvaSessione(sessione: SessioneGiocatore): Promise<void>;
   getClassifica(idItinerario: string): Promise<VoceClassifica[]>;
   salvaClassifica(idItinerario: string, classifica: VoceClassifica[]): Promise<void>;
+  getContributi(idItinerario: string): Promise<ContributoGiocatore[]>;
+  salvaContributi(idItinerario: string, contributi: ContributoGiocatore[]): Promise<void>;
   /** Premi già mostrati al giocatore: gli altri vanno ancora annunciati. */
   getPremiVisti(idItinerario: string): Promise<string[]>;
   salvaPremiVisti(idItinerario: string, premi: string[]): Promise<void>;

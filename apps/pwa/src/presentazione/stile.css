@@ -285,6 +285,10 @@ progress::-moz-progress-bar { background: var(--oro); }
 .punti-squadra { font-weight: 700; font-variant-numeric: tabular-nums; }
 .icone-badge { display: flex; flex-wrap: wrap; gap: 0.35rem; color: var(--oro) !important; }
 .icone-badge .icona { width: 1.2rem; height: 1.2rem; }
+.contributi li { display: flex; justify-content: space-between; gap: 0.7rem; padding: 0.6rem 0.7rem; border-bottom: 1px solid #28505b; }
+.contributi li > span { min-width: 0; overflow-wrap: anywhere; }
+.contributi li > strong { flex: none; font-variant-numeric: tabular-nums; }
+.contributi [data-mio] { background: var(--mare-chiaro); box-shadow: inset 4px 0 var(--rosso); }
 .codice { padding: 0.6rem; border: 1px dashed var(--pietra-scura); text-align: center; font: 700 1.9rem var(--titoli); letter-spacing: 0.18em; user-select: all; }
 
 /* ---- Finestre ---- */

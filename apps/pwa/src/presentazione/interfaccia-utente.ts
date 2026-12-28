@@ -1,4 +1,4 @@
-import type { PacchettoItinerario, SessioneGiocatore, VoceClassifica } from '@herithunt/regole';
+import type { ContributoGiocatore, PacchettoItinerario, SessioneGiocatore, VoceClassifica } from '@herithunt/regole';
 import type { EventoBus, IObservable, IObserver, MotivoErrorePosizione, StatoSync } from '../logica/bus-eventi';
 import type { LogicaDiGioco } from '../logica/logica-di-gioco';
 import { componiPremi, type Premio, premiNuovi } from '../logica/premi';
@@ -16,6 +16,8 @@ export interface StatoInterfaccia {
   punti: number;
   inAttesa: number;
   classifica: VoceClassifica[];
+  /** Punti portati da ogni componente della squadra. */
+  contributi: ContributoGiocatore[];
   premi: Premio[];
   /** Premi appena ottenuti, da annunciare. */
   nuoviPremi: Premio[];
@@ -34,7 +36,8 @@ export interface StatoInterfaccia {
 /** Osservatore che traduce gli eventi del bus nello stato mostrato da React. */
 export class InterfacciaUtente implements IObserver {
   private stato: StatoInterfaccia = {
-    pronto: false, missioni: [], punti: 0, inAttesa: 0, classifica: [], premi: [], nuoviPremi: [], giro: 'spento', statoSync: 'inattivo', mappaOffline: 0,
+    pronto: false, missioni: [], punti: 0, inAttesa: 0, classifica: [], contributi: [], premi: [], nuoviPremi: [],
+    giro: 'spento', statoSync: 'inattivo', mappaOffline: 0,
   };
   private readonly ascoltatori = new Set<() => void>();
 

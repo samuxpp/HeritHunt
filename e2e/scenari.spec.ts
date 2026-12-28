@@ -68,6 +68,11 @@ test('S1 e S2: partita offline, riapertura, sincronizzazione e punti di squadra 
   await annuncio.getByRole('button', { name: 'Continua' }).click();
   await apriScheda(page, 'Classifica');
   await expect(page.getByRole('listitem').filter({ hasText: squadra })).toContainText('110 punti');
+
+  // Anna aveva giocato prima, anche se ha sincronizzato dopo: i punti sono tutti suoi, e la somma è quella della squadra.
+  await apriScheda(page, 'Squadra');
+  const contributi = page.locator('.contributi').getByRole('listitem');
+  await expect(contributi).toHaveText(['anna (tu)110 punti', 'bruno0 punti']);
   await compagno.close();
 });
 

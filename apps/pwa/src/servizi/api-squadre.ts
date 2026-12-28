@@ -1,4 +1,4 @@
-import type { SessioneGiocatore, VoceClassifica } from '@herithunt/regole';
+import type { ContributoGiocatore, SessioneGiocatore, VoceClassifica } from '@herithunt/regole';
 
 const invio = (corpo: unknown): RequestInit =>
   ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
@@ -17,6 +17,8 @@ export const apiSquadre = {
   entra: (codiceInvito: string, nickname: string) => richiesta<SessioneGiocatore>('squadre/ingresso', invio({ codiceInvito, nickname })),
   cancellaDatiPersonali: (token: string) =>
     richiesta<void>('squadre/giocatore', { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }),
+  contributi: (token: string, idItinerario: string) =>
+    richiesta<ContributoGiocatore[]>(`squadre/contributi/${encodeURIComponent(idItinerario)}`, { headers: { Authorization: `Bearer ${token}` } }),
   /** Fase D: lettura diretta della proiezione, senza eventi da sincronizzare. */
   classifica: (idItinerario: string, idSquadra: string) =>
     richiesta<VoceClassifica[]>(`classifiche/${encodeURIComponent(idItinerario)}?squadra=${idSquadra}`),

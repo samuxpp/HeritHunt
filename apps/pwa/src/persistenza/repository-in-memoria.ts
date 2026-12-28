@@ -1,5 +1,5 @@
 import type {
-  EventoDiGioco, EventoRifiutato, PacchettoItinerario, SessioneGiocatore, VoceClassifica,
+  ContributoGiocatore, EventoDiGioco, EventoRifiutato, PacchettoItinerario, SessioneGiocatore, VoceClassifica,
 } from '@herithunt/regole';
 import { componiMissioni, type IRepositoryDati, type Risposta, type StatoMissione, type StatoOutbox } from './repository-dati';
 
@@ -65,6 +65,12 @@ export class RepositoryInMemoria implements IRepositoryDati {
   }
   async salvaClassifica(idItinerario: string, classifica: VoceClassifica[]) {
     this.storeDati.set(`gioco:classifica:${idItinerario}`, classifica);
+  }
+  async getContributi(idItinerario: string) {
+    return (this.storeDati.get(`gioco:contributi:${idItinerario}`) as ContributoGiocatore[] | undefined) ?? [];
+  }
+  async salvaContributi(idItinerario: string, contributi: ContributoGiocatore[]) {
+    this.storeDati.set(`gioco:contributi:${idItinerario}`, contributi);
   }
   async getPremiVisti(idItinerario: string) {
     return (this.storeDati.get(`gioco:premi-visti:${idItinerario}`) as string[] | undefined) ?? [];

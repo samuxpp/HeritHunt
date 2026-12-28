@@ -25,6 +25,7 @@ soglia si può controllare solo con telefoni veri o sul posto.
 | Funzione | Stato |
 | --- | --- |
 | Squadre, codice di invito, progressi condivisi, classifica | Fatto |
+| Punti portati da ogni componente, nella schermata Squadra | Fatto, in più rispetto ai documenti |
 | Mappa dell'itinerario, geofence, missione con storia e domande | Fatto |
 | Badge e posizione a fine itinerario | Fatto, con gradi e sigilli in più |
 | Curatore: PoI, itinerari, storie, quiz, pubblicazione, QR code | Fatto |

@@ -131,6 +131,20 @@ export class Applicazione {
     await this.interfaccia.aggiornaPunteggio();
   }
 
+  /** Punti della squadra e di ogni componente; senza rete restano visibili gli ultimi ricevuti. */
+  async aggiornaSquadra(): Promise<void> {
+    const { idItinerario } = this;
+    const sessione = await this.repository.getSessione();
+    if (!sessione) return;
+    this.interfaccia.imposta({ contributi: await this.repository.getContributi(idItinerario) });
+    const [contributi] = await Promise.all([
+      apiSquadre.contributi(sessione.token, idItinerario).catch(() => undefined), this.aggiornaClassifica(),
+    ]);
+    if (!contributi) return;
+    await this.repository.salvaContributi(idItinerario, contributi);
+    this.interfaccia.imposta({ contributi });
+  }
+
   sincronizza(): void {
     if (this.idItinerario) this.sync.riprovaSubito();
   }
