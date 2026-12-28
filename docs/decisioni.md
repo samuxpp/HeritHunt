@@ -24,6 +24,9 @@
 - **Punteggio.** I documenti non danno valori: 10 punti per il primo arrivo della squadra in un PoI, più i punti di ogni
   domanda (25) per la prima risposta corretta. Ogni giocatore ha una sola risposta per domanda, valida solo se era arrivato sul
   posto. In totale sono 1185 punti.
+- **Punti dei singoli.** Punteggio, badge e classifica restano di squadra, come nei documenti. In più la schermata Squadra mostra
+  quanti punti ha portato ciascuno: il punto va a chi lo ha ottenuto per primo secondo l'orario dell'evento, quindi la somma
+  dei contributi è il punteggio della squadra. I nickname li ricevono solo i compagni, con il loro token.
 - **Sblocco individuale.** Due compagni offline non possono sapere l'uno dell'altro: ognuno sblocca le proprie missioni e la
   squadra si ricompone sul server.
 - **Senza permesso di posizione** si consultano mappa, tappe e descrizioni; storia e domande restano la ricompensa dell'arrivo.

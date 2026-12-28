@@ -29,6 +29,14 @@ describe('RegoleDiGioco', () => {
     expect(regole.calcolaRisultatoSquadra(storico).punti).toBe(35);
   });
 
+  it('attribuisce ogni punto a chi lo ha fatto ottenere: la somma dei contributi è il totale', () => {
+    const storico = [
+      arrivo('anna', 'p1', 1), arrivo('bruno', 'p1', 2), risposta('bruno', 'p1', 3), risposta('anna', 'p1', 4),
+      risposta('anna', 'p1', 5, 'd2'), arrivo('carla', 'p1', 6), risposta('carla', 'p1', 7),
+    ];
+    expect(regole.calcolaRisultatoSquadra(storico)).toMatchObject({ punti: 60, contributi: { anna: 35, bruno: 25 } });
+  });
+
   it('non dipende dall’ordine di arrivo degli eventi', () => {
     const storico = [arrivo('anna', 'p1', 1), risposta('anna', 'p1', 2, 'd1', 'A'), arrivo('bruno', 'p1', 3), risposta('bruno', 'p1', 4)];
     expect(regole.calcolaRisultatoSquadra([...storico].reverse())).toEqual(regole.calcolaRisultatoSquadra(storico));
@@ -58,7 +66,7 @@ describe('RegoleDiGioco', () => {
       return [arrivo(giocatore, p, 1), risposta(giocatore, p, 2), risposta(giocatore, p, 3, 'd2')];
     });
     expect(regole.calcolaRisultatoSquadra(storico)).toEqual({
-      punti: 120, poiRaggiunti: ['p1', 'p2'], poiCompletati: ['p1', 'p2'],
+      punti: 120, contributi: { anna: 60, bruno: 60 }, poiRaggiunti: ['p1', 'p2'], poiCompletati: ['p1', 'p2'],
       domandeRisolte: ['p1/d1', 'p2/d1', 'p1/d2', 'p2/d2'],
       badge: ['prima-tappa', 'tappa-perfetta', 'gioco-di-squadra', 'meta-percorso', 'itinerario-completo', 'senza-errori'],
     });

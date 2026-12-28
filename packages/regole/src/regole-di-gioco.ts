@@ -35,6 +35,7 @@ export class RegoleDiGioco {
   /**
    * Ricostruisce il risultato della squadra dallo storico (Event Sourcing).
    * Contano una volta sola il primo arrivo in ogni PoI e la prima risposta corretta a ogni domanda.
+   * Il punto va anche nel contributo di chi lo ha fatto ottenere: i compagni che ripetono non aggiungono nulla.
    */
   calcolaRisultatoSquadra(storico: EventoDiGioco[]): RisultatoSquadra {
     const arriviGiocatore = new Set<string>();
@@ -44,7 +45,13 @@ export class RegoleDiGioco {
     const risolte = new Set<string>();
     const sbagliate = new Set<string>();
     const autoriRisposteCorrette = new Set<string>();
+    const contributi: Record<string, number> = {};
     let punti = 0;
+    const assegna = (evento: EventoDiGioco) => {
+      const ottenuti = this.calcolaPunteggio(evento);
+      punti += ottenuti;
+      contributi[evento.idGiocatore] = (contributi[evento.idGiocatore] ?? 0) + ottenuti;
+    };
 
     for (const evento of [...storico].sort(perOrario)) {
       if (!this.poi.has(evento.idPoi)) continue;
@@ -52,7 +59,7 @@ export class RegoleDiGioco {
 
       if (evento.tipo === 'POI_RAGGIUNTO') {
         arriviGiocatore.add(giocatoreInTappa);
-        if (!raggiunti.has(evento.idPoi)) punti += this.calcolaPunteggio(evento);
+        if (!raggiunti.has(evento.idPoi)) assegna(evento);
         raggiunti.add(evento.idPoi);
         continue;
       }
@@ -68,7 +75,7 @@ export class RegoleDiGioco {
       if (!this.verificaRisposta(evento)) {
         sbagliate.add(domanda);
       } else if (!risolte.has(domanda)) {
-        punti += this.calcolaPunteggio(evento);
+        assegna(evento);
         risolte.add(domanda);
         autoriRisposteCorrette.add(evento.idGiocatore);
       }
@@ -90,7 +97,8 @@ export class RegoleDiGioco {
     if (completo && sbagliate.size === 0) badge.push('senza-errori');
 
     return {
-      punti, badge, poiRaggiunti: [...raggiunti], domandeRisolte: [...risolte], poiCompletati: completati.map((p) => p.id),
+      punti, contributi, badge,
+      poiRaggiunti: [...raggiunti], domandeRisolte: [...risolte], poiCompletati: completati.map((p) => p.id),
     };
   }
 

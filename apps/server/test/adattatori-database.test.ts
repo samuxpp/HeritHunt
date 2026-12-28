@@ -59,8 +59,8 @@ describe('Adattatori PostgreSQL', () => {
     const dati = {
       badge: [], poiRaggiunti: ['castello-svevo'], domandeRisolte: ['castello-svevo/d1'], poiCompletati: [],
     };
-    await classifiche.aggiornaProiezione(idSquadra, 'bari', { ...dati, punti: 60, eventiConsiderati: 2 });
-    await classifiche.aggiornaProiezione(idSquadra, 'bari', { ...dati, punti: 10, eventiConsiderati: 1 });
+    await classifiche.aggiornaProiezione(idSquadra, 'bari', { ...dati, punti: 60, contributi: { [idGiocatore]: 60 }, eventiConsiderati: 2 });
+    await classifiche.aggiornaProiezione(idSquadra, 'bari', { ...dati, punti: 10, contributi: { [idGiocatore]: 10 }, eventiConsiderati: 1 });
     expect(await classifiche.getClassifica('bari', idSquadra)).toEqual([
       { ...dati, posizione: 1, idSquadra, nomeSquadra: 'Prova', punti: 60 },
     ]);
@@ -72,7 +72,7 @@ describe('Adattatori PostgreSQL', () => {
       const id = randomUUID();
       await squadre.creaSquadra({ id, nome: `Squadra ${i}`, codiceInvito: `C${String(i).padStart(5, '0')}` });
       await classifiche.aggiornaProiezione(id, 'bari', {
-        punti: 100 + i, badge: [], poiRaggiunti: ['castello-svevo'], domandeRisolte: [], poiCompletati: [], eventiConsiderati: 1,
+        punti: 100 + i, contributi: {}, badge: [], poiRaggiunti: ['castello-svevo'], domandeRisolte: [], poiCompletati: [], eventiConsiderati: 1,
       });
     }
     expect(await classifiche.getClassifica('bari')).toHaveLength(50);
