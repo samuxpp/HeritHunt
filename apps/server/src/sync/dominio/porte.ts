@@ -1,4 +1,6 @@
-import type { EventoDiGioco, EventoRifiutato, PuntoDiInteresse, RisultatoSquadra, VoceClassifica } from '@herithunt/regole';
+import type {
+  ContributoGiocatore, EventoDiGioco, EventoRifiutato, PuntoDiInteresse, RisultatoSquadra, VoceClassifica,
+} from '@herithunt/regole';
 
 export interface IdentitaGiocatore {
   idGiocatore: string;
@@ -36,6 +38,8 @@ export interface IArchivioClassifiche {
   aggiornaProiezione(idSquadra: string, idItinerario: string, dati: AggiornamentoProiezione): Promise<void>;
   /** Prime posizioni più la squadra indicata: la risposta non cresce con il numero di squadre. */
   getClassifica(idItinerario: string, idSquadra?: string): Promise<VoceClassifica[]>;
+  /** Un elemento per ogni componente della squadra, anche se non ha ancora portato punti. */
+  getContributi(idItinerario: string, idSquadra: string): Promise<ContributoGiocatore[]>;
 }
 
 /** Porta in uscita verso il modulo Contenuti: le regole hanno bisogno delle soluzioni dei quiz. */

@@ -1,4 +1,4 @@
-import type { EventoDiGioco, VoceClassifica } from '@herithunt/regole';
+import type { ContributoGiocatore, EventoDiGioco, VoceClassifica } from '@herithunt/regole';
 import { type AggiornamentoProiezione, type IArchivioClassifiche, type IRegistroEventi, POSIZIONI_IN_CLASSIFICA } from '../dominio/porte.js';
 
 /** Implementa entrambe le porte in uscita, per provare il nucleo senza database. */
@@ -24,6 +24,13 @@ export class AdattatoreInMemoria implements IRegistroEventi, IArchivioClassifich
     const classifica = this.classifiche.get(idItinerario) ?? new Map<string, AggiornamentoProiezione>();
     this.classifiche.set(idItinerario, classifica);
     if (dati.eventiConsiderati >= (classifica.get(idSquadra)?.eventiConsiderati ?? 0)) classifica.set(idSquadra, dati);
+  }
+
+  /** Qui non esiste un elenco dei giocatori: compare solo chi ha portato punti, con l'id al posto del nickname. */
+  async getContributi(idItinerario: string, idSquadra: string): Promise<ContributoGiocatore[]> {
+    return Object.entries(this.classifiche.get(idItinerario)?.get(idSquadra)?.contributi ?? {})
+      .map(([idGiocatore, punti]) => ({ idGiocatore, nickname: idGiocatore, punti }))
+      .sort((a, b) => b.punti - a.punti);
   }
 
   async getClassifica(idItinerario: string, propria?: string): Promise<VoceClassifica[]> {

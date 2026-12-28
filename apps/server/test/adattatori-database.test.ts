@@ -66,6 +66,27 @@ describe('Adattatori PostgreSQL', () => {
     ]);
   });
 
+  it('elenca i contributi di tutti i compagni; chi ha cancellato i dati resta senza nome solo se ha portato punti', async () => {
+    const squadre = new AdattatoreDatabaseSquadre(db);
+    const [squadra, anna, bruno, carla, dario] = Array.from({ length: 5 }, () => randomUUID());
+    await squadre.creaSquadra({ id: squadra, nome: 'Contributi', codiceInvito: 'CNT234' });
+    for (const [id, nickname] of [[anna, 'anna'], [bruno, 'bruno'], [carla, 'carla'], [dario, 'dario']]) {
+      await squadre.aggiungiGiocatore(id, squadra, nickname);
+    }
+    expect((await classifiche.getContributi('bari', squadra)).map((c) => c.punti)).toEqual([0, 0, 0, 0]);
+
+    await classifiche.aggiornaProiezione(squadra, 'bari', {
+      punti: 60, contributi: { [anna]: 25, [bruno]: 35 }, badge: [], poiRaggiunti: [], domandeRisolte: [], poiCompletati: [], eventiConsiderati: 3,
+    });
+    await squadre.anonimizzaGiocatore(bruno);
+    await squadre.anonimizzaGiocatore(dario);
+    expect(await classifiche.getContributi('bari', squadra)).toEqual([
+      { idGiocatore: bruno, nickname: null, punti: 35 },
+      { idGiocatore: anna, nickname: 'anna', punti: 25 },
+      { idGiocatore: carla, nickname: 'carla', punti: 0 },
+    ]);
+  });
+
   it('limita la classifica alle prime 50 posizioni, più la propria squadra', async () => {
     const squadre = new AdattatoreDatabaseSquadre(db);
     for (let i = 0; i < 51; i++) {

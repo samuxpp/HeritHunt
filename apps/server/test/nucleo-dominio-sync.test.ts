@@ -38,6 +38,8 @@ describe('NucleoDominioSync con adattatore in memoria', () => {
     await nucleo.sincronizzaEventi(bruno, [evento(bruno, 5), evento(bruno, 9, 'B')]);
     await nucleo.sincronizzaEventi(anna, [evento(anna, 1), evento(anna, 4, 'B')]);
     expect(await punti()).toBe(35);
+    // Anna ha sincronizzato dopo, ma aveva giocato prima: i punti sono suoi.
+    expect(await memoria.getContributi('bari', 'squadra')).toEqual([{ idGiocatore: 'anna', nickname: 'anna', punti: 35 }]);
   });
 
   it('rifiuta eventi futuri, di altri giocatori o su PoI e domande sconosciuti senza bloccare gli altri', async () => {
