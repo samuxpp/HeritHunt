@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Applicazione } from '../applicazione';
 import type { StatoInterfaccia } from './interfaccia-utente';
 import { InformativaPrivacy } from './Privacy';
@@ -12,6 +12,9 @@ export function SchermataSquadra({ stato, applicazione }: { stato: StatoInterfac
   const sessione = stato.sessione!;
   const [privacy, setPrivacy] = useState(false);
   const [errore, setErrore] = useState('');
+
+  // All'apertura e ogni volta che l'invio dei progressi avanza.
+  useEffect(() => { void applicazione.aggiornaSquadra(); }, [applicazione, stato.inAttesa]);
 
   function esci() {
     const avviso = stato.inAttesa > 0
@@ -32,10 +35,24 @@ export function SchermataSquadra({ stato, applicazione }: { stato: StatoInterfac
       <p>Giochi come <strong>{sessione.nickname}</strong>. Codice di invito per i compagni:</p>
       <p className="codice" data-testid="codice">{sessione.codiceInvito}</p>
 
+      <h2>Punti di ciascuno</h2>
+      {stato.contributi.length === 0 ? <p>Compariranno appena c’è rete.</p> : (
+        <ul className="contributi">
+          {stato.contributi.map((c) => (
+            <li key={c.idGiocatore} data-mio={c.idGiocatore === sessione.idGiocatore || undefined}>
+              <span>{c.nickname ?? 'Componente rimosso'}{c.idGiocatore === sessione.idGiocatore && ' (tu)'}</span>
+              <strong>{c.punti} punti</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="nota">Ogni punto conta una volta sola e va a chi lo ha ottenuto per primo: la somma è il punteggio della squadra.
+        {stato.inAttesa > 0 && ' I tuoi punti in attesa si aggiungono dopo l’invio.'}</p>
+
       <h2>Sincronizzazione</h2>
       <p>{stato.inAttesa === 0 ? 'Tutti i progressi sono sul server.' : `${stato.inAttesa} eventi salvati sul telefono, in attesa di invio.`}</p>
       <p>{typeof stato.mappaOffline === 'number' ? `Scarico la mappa: ${stato.mappaOffline}%` : TESTO_OFFLINE[stato.mappaOffline]}</p>
-      <button type="button" onClick={() => applicazione.sincronizza()}>Sincronizza ora</button>
+      <button type="button" onClick={() => { applicazione.sincronizza(); void applicazione.aggiornaSquadra(); }}>Sincronizza ora</button>
 
       <h2>Itinerario</h2>
       <p>{stato.pacchetto!.titolo}</p>

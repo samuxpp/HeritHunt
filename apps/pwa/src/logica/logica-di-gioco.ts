@@ -2,6 +2,7 @@ import { chiaveDomanda, type EventoDiGioco, RegoleDiGioco } from '@herithunt/reg
 import type { DatiMissione, IRepositoryDati, Risposta } from '../persistenza/repository-dati';
 import type { EventoBus, IObservable, IObserver } from './bus-eventi';
 import { Missione } from './missione';
+import { nuovoId } from './nuovo-id';
 
 export interface MissioneInGioco extends Omit<DatiMissione, 'stato'> {
   missione: Missione;
@@ -63,7 +64,7 @@ export class LogicaDiGioco implements IObserver {
     this.risposteInCorso.add(idPoi);
     try {
       const evento: EventoDiGioco = {
-        id: crypto.randomUUID(), tipo: 'RISPOSTA_DATA', idGiocatore: sessione.idGiocatore, idSquadra: sessione.idSquadra,
+        id: nuovoId(), tipo: 'RISPOSTA_DATA', idGiocatore: sessione.idGiocatore, idSquadra: sessione.idSquadra,
         idItinerario: this.idItinerario, idPoi, idDomanda, idOpzione, orario: new Date().toISOString(),
       };
       const corretta = new RegoleDiGioco([voce.poi]).verificaRisposta(evento);

@@ -59,10 +59,31 @@ describe('Adattatori PostgreSQL', () => {
     const dati = {
       badge: [], poiRaggiunti: ['castello-svevo'], domandeRisolte: ['castello-svevo/d1'], poiCompletati: [],
     };
-    await classifiche.aggiornaProiezione(idSquadra, 'bari', { ...dati, punti: 60, eventiConsiderati: 2 });
-    await classifiche.aggiornaProiezione(idSquadra, 'bari', { ...dati, punti: 10, eventiConsiderati: 1 });
+    await classifiche.aggiornaProiezione(idSquadra, 'bari', { ...dati, punti: 60, contributi: { [idGiocatore]: 60 }, eventiConsiderati: 2 });
+    await classifiche.aggiornaProiezione(idSquadra, 'bari', { ...dati, punti: 10, contributi: { [idGiocatore]: 10 }, eventiConsiderati: 1 });
     expect(await classifiche.getClassifica('bari', idSquadra)).toEqual([
       { ...dati, posizione: 1, idSquadra, nomeSquadra: 'Prova', punti: 60 },
+    ]);
+  });
+
+  it('elenca i contributi di tutti i compagni; chi ha cancellato i dati resta senza nome solo se ha portato punti', async () => {
+    const squadre = new AdattatoreDatabaseSquadre(db);
+    const [squadra, anna, bruno, carla, dario] = Array.from({ length: 5 }, () => randomUUID());
+    await squadre.creaSquadra({ id: squadra, nome: 'Contributi', codiceInvito: 'CNT234' });
+    for (const [id, nickname] of [[anna, 'anna'], [bruno, 'bruno'], [carla, 'carla'], [dario, 'dario']]) {
+      await squadre.aggiungiGiocatore(id, squadra, nickname);
+    }
+    expect((await classifiche.getContributi('bari', squadra)).map((c) => c.punti)).toEqual([0, 0, 0, 0]);
+
+    await classifiche.aggiornaProiezione(squadra, 'bari', {
+      punti: 60, contributi: { [anna]: 25, [bruno]: 35 }, badge: [], poiRaggiunti: [], domandeRisolte: [], poiCompletati: [], eventiConsiderati: 3,
+    });
+    await squadre.anonimizzaGiocatore(bruno);
+    await squadre.anonimizzaGiocatore(dario);
+    expect(await classifiche.getContributi('bari', squadra)).toEqual([
+      { idGiocatore: bruno, nickname: null, punti: 35 },
+      { idGiocatore: anna, nickname: 'anna', punti: 25 },
+      { idGiocatore: carla, nickname: 'carla', punti: 0 },
     ]);
   });
 
@@ -72,7 +93,7 @@ describe('Adattatori PostgreSQL', () => {
       const id = randomUUID();
       await squadre.creaSquadra({ id, nome: `Squadra ${i}`, codiceInvito: `C${String(i).padStart(5, '0')}` });
       await classifiche.aggiornaProiezione(id, 'bari', {
-        punti: 100 + i, badge: [], poiRaggiunti: ['castello-svevo'], domandeRisolte: [], poiCompletati: [], eventiConsiderati: 1,
+        punti: 100 + i, contributi: {}, badge: [], poiRaggiunti: ['castello-svevo'], domandeRisolte: [], poiCompletati: [], eventiConsiderati: 1,
       });
     }
     expect(await classifiche.getClassifica('bari')).toHaveLength(50);

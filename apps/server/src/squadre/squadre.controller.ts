@@ -34,6 +34,13 @@ export class SquadreController {
     return this.squadre.anonimizzaGiocatore(giocatore.idGiocatore);
   }
 
+  /** La squadra viene dal token, non dall'indirizzo: i nickname li vedono solo i compagni. */
+  @Get('squadre/contributi/:idItinerario')
+  @Ruoli('giocatore')
+  contributi(@IdentitaCorrente() giocatore: IdentitaGiocatore, @Param('idItinerario') idItinerario: string) {
+    return this.classifiche.getContributi(idItinerario, giocatore.idSquadra);
+  }
+
   /** Lato query del CQRS: legge solo la proiezione, mai il registro eventi. */
   @Get('classifiche/:idItinerario')
   classifica(

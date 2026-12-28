@@ -118,6 +118,8 @@ export type IdBadge =
 
 export interface RisultatoSquadra {
   punti: number;
+  /** Punti portati da ogni giocatore, per id. La somma è sempre uguale a `punti`. */
+  contributi: Record<string, number>;
   badge: IdBadge[];
   poiRaggiunti: string[];
   /** Domande con una risposta corretta, nella forma prodotta da chiaveDomanda(). */
@@ -127,10 +129,18 @@ export interface RisultatoSquadra {
 }
 
 /** Il dettaglio di tappe e domande è presente solo per la propria squadra: per le altre gli elenchi sono vuoti. */
-export interface VoceClassifica extends RisultatoSquadra {
+export interface VoceClassifica extends Omit<RisultatoSquadra, 'contributi'> {
   posizione: number;
   idSquadra: string;
   nomeSquadra: string;
+}
+
+/** Quanto ha portato un componente alla squadra. Lo vedono solo i compagni. */
+export interface ContributoGiocatore {
+  idGiocatore: string;
+  /** null se il giocatore ha cancellato i propri dati. */
+  nickname: string | null;
+  punti: number;
 }
 
 export interface EventoRifiutato {

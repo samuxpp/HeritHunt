@@ -1,5 +1,5 @@
 import type {
-  EventoDiGioco, EventoRifiutato, PacchettoItinerario, SessioneGiocatore, VoceClassifica,
+  ContributoGiocatore, EventoDiGioco, EventoRifiutato, PacchettoItinerario, SessioneGiocatore, VoceClassifica,
 } from '@herithunt/regole';
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import { componiMissioni, type IRepositoryDati, type Risposta, type StatoMissione, type StatoOutbox } from './repository-dati';
@@ -22,6 +22,7 @@ const chiavi = {
   missione: (idItinerario: string, idPoi: string) => `gioco:missione:${idItinerario}:${idPoi}`,
   risposta: (idItinerario: string, idPoi: string, idDomanda: string) => `gioco:risposta:${idItinerario}:${idPoi}:${idDomanda}`,
   classifica: (id: string) => `gioco:classifica:${id}`,
+  contributi: (id: string) => `gioco:contributi:${id}`,
   premiVisti: (id: string) => `gioco:premi-visti:${id}`,
   sessione: 'gioco:sessione',
 };
@@ -129,6 +130,14 @@ export class RepositoryIndexedDB implements IRepositoryDati {
 
   async salvaClassifica(idItinerario: string, classifica: VoceClassifica[]) {
     await this.scrivi(chiavi.classifica(idItinerario), classifica);
+  }
+
+  async getContributi(idItinerario: string) {
+    return (await this.leggi<ContributoGiocatore[]>(chiavi.contributi(idItinerario))) ?? [];
+  }
+
+  async salvaContributi(idItinerario: string, contributi: ContributoGiocatore[]) {
+    await this.scrivi(chiavi.contributi(idItinerario), contributi);
   }
 
   async getPremiVisti(idItinerario: string) {
